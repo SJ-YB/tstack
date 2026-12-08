@@ -139,3 +139,41 @@
 1. `git status --short`를 읽었다. 바뀐 파일 2개다. 모두 스텝 3이 고쳤다.
 2. 이 스텝의 일지를 썼다. `journal --slice 03-journal-by-slice`로 검사했다.
 3. 파일 2개를 경로로 지정해서 커밋했다. push하지 않았다.
+
+## 스텝 5 — Plan 03의 작업 7: `tstack` `0.3.0`의 릴리스의 준비
+
+**요청**: "작업 6을 커밋하고, 작업 7(tstack--v0.3.0 릴리스)을 시작." 이 스텝은 작업 7의 앞부분이다. 태그와 push는 사용자의 답을 기다린다.
+
+**한 일 (순서대로)**:
+
+1. ADR-0003의 릴리스의 순서를 읽었다: `version`을 올린다 → 검사가 통과한다 → 커밋한다 → `claude plugin tag` → push(사용자의 지시).
+2. 1번은 작업 2에서 했다 (`0.3.0`, 커밋 `3f46bf0`).
+3. 검사를 모두 돌렸다 (아래의 표).
+4. `claude plugin tag plugins/tstack --dry-run`을 돌렸다. 태그는 만들지 않았다.
+5. 지난 릴리스의 태그의 자리를 봤다. `tstack--v0.2.2`는 `origin/main` 위에 있다. 옛 일지 2026-11-21의 스텝 34: push → CI의 성공 → 태그의 순서였다.
+6. 이 브랜치는 `main`보다 커밋 10개 앞에 있다 (이 스텝의 커밋을 세면). 태그의 자리와 push를 사용자에게 묻는다.
+
+**검증**:
+
+| 검증할 내용 | 판정 | 증거 |
+|---|---|---|
+| 전체 테스트 (Python 3.14) | 확인 | `Ran 184 tests`, `OK (skipped=1)` |
+| 전체 테스트 (Python 3.9.6, CI의 가장 낮은 판) | 확인 | `Ran 184 tests`, `OK (skipped=1)` |
+| ADR-0004의 규칙 15, Spec 01의 AC-5 | 확인 | `-k test_adr0004_15 -k test_ac5_`: 7개 통과 |
+| `trace --tests tests` | 확인 | `통과: trace (수용 기준 71개, 규칙 8개, 테스트가 있는 ID 79/79)`. Spec 03의 살아 있는 수용 기준은 25개다 |
+| `keywords`, `self`, `journal --slice 03-journal-by-slice` | 확인 | 통과 |
+| `claude plugin validate plugins/tstack` | 확인 | `✔ Validation passed` |
+| `claude plugin tag plugins/tstack --dry-run` | 확인 | `would create tag tstack--v0.3.0 at HEAD`. 명령: `git tag -a tstack--v0.3.0 -m "tstack 0.3.0"`, `git push origin refs/tags/tstack--v0.3.0` |
+| CI | 미확정 | push하지 않았다. `.github/workflows/check.yml`은 push와 pull_request에서 돈다 |
+
+**질문 (AI)**: 태그를 어디에 두고 언제 push하는가.
+
+| 선택지 | 내용 |
+|---|---|
+| A (권장) | 이 브랜치를 `origin/main`에 fast-forward로 push한다 → CI의 성공을 본다 → `main`의 그 커밋에 태그를 만들고 push한다. 지난 릴리스와 같은 순서다 |
+| B | 이 브랜치의 HEAD에 태그를 만들고, 브랜치와 태그를 push한다. `main`에는 뒤에 merge한다 |
+| C | 태그를 로컬에만 만든다. push는 뒤에 정한다 |
+
+**남은 일**:
+
+- 사용자의 답의 뒤에 태그와 push를 한다. 그 출력을 다음 스텝의 일지에 적는다.

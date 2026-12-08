@@ -81,5 +81,6 @@ playbook, principle, reference, script는 이 파일의 옆에 있다 (이 스�
 
 - `trace`: spec과 domain의 ID가 plan과 테스트의 이름에 모두 있는가.
 - `keywords`: 문서의 RFC 2119 키워드가 규칙대로 쓰였는가.
-- `journal`: 오늘의 일지가 이 변경과 함께 바뀌었는가.
+- `journal`: 오늘의 세션의 슬라이스의 일지가 이 변경과 함께 바뀌었는가. `--slice`를 준다.
+- `slice`: 이 브랜치가 쓴 일지에서 세션의 슬라이스를 찾는다.
 - `self`: 이 스킬의 색인과 파일이 맞는가.

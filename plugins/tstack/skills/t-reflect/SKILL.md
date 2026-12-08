@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 ## 단계
 
-1. 범위를 정한다: 지난 회고의 뒤의 일지(`docs/journal/*.md`)와 `git log`. 지난 회고가 없으면 전부다.
+1. 범위를 정한다: 지난 회고의 뒤의 일지(`docs/journal/*.md`)와 `git log`. 지난 회고가 없으면 전부다. 옛 일지와 새 일지를 모두 읽는다 (`t-mode`의 `references/journal-format.md`).
 2. 신호를 모은다. 신호마다 출처(날짜, 스텝)를 적는다.
    - 일지의 "관찰"에서: "AI의 실수", "사용자가 고쳤다", "사용자가 속도를 다시 잡았다".
    - "지키지 못한 것"의 항목.

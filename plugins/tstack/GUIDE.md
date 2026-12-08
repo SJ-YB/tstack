@@ -187,13 +187,14 @@ AI는 묻기 전에 분류한다.
 
 ## 7. 검사 스크립트
 
-글로 쓴 규칙은 가장 약한 강제다. 그래서 네 가지를 스크립트로 옮겼다.
+글로 쓴 규칙은 가장 약한 강제다. 그래서 다섯 가지를 스크립트로 옮겼다.
 
 | 명령 | 검사하는 것 | 언제 도는가 |
 |---|---|---|
 | `trace` | spec과 domain의 ID가 plan에 모두 있는가. ID마다 이름에 `ac1_1_`, `r4_`가 있는 테스트가 있는가. | 설계 문서, plan의 작업, 대조, 현황 |
 | `keywords` | 수준의 열과 문장의 키워드가 맞는가. 굵지 않은 "반드시". 허용이 아닌 "수 있다". | 설계 문서, 대조 |
-| `journal` | 바뀐 파일이 있는데 오늘의 일지가 바뀌지 않았는가. | 마무리 |
+| `journal` | 바뀐 파일이 있는데 오늘의 세션의 슬라이스의 일지가 바뀌지 않았는가. `--slice`가 없으면 미확정이다. | 마무리 |
+| `slice` | 이 브랜치가 쓴 일지에서 세션의 슬라이스를 찾는다. 1개가 아니면 미확정이다. | 세션의 첫 스텝 |
 | `self` | 라우터의 색인과 파일이 맞는가. playbook이 `**보고:**`로 끝나는가. | tstack을 고친 뒤 |
 
 직접 돌리는 방법. 아래의 명령은 tstack 저장소를 받은 폴더의 뿌리에서 돈다. 그 저장소의 `docs/`를 검사한다.
@@ -354,7 +355,7 @@ skills/
     principles/                        12개
     references/                        journal-format, doc-style, doc-templates,
                                        review-memo, report-template, project-rules
-    scripts/tstack-check.py            trace, keywords, journal, self
+    scripts/tstack-check.py            trace, keywords, journal, slice, self
   t-reflect/SKILL.md                   회고
 ```
 

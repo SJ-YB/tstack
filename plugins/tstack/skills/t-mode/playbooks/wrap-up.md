@@ -6,7 +6,7 @@
 
 1. `git status`와 `git diff --stat`을 읽는다. 내가 만들지 않은 파일, 이 스텝에 속하지 않는 파일, 남은 임시 파일, 되돌리지 않은 결함을 찾는다.
 2. 일지를 쓴다 (`references/journal-format.md`). 커밋의 전에 쓴다.
-3. `scripts/tstack-check.py journal`을 돌린다.
+3. `scripts/tstack-check.py journal --slice <세션의 슬라이스>`를 돌린다 (`references/journal-format.md`의 "세션의 슬라이스").
 4. 보고를 쓴다 (`references/report-template.md`).
 5. 커밋의 요청이 없으면 8번으로 간다.
 6. 커밋한다. 경로를 지정해서 올린다. 내가 만들지 않은 파일은 넣기 전에 묻는다. 코드의 변경과 리뷰의 기록(설명 문서)은 다른 커밋이다. 메시지는 프로젝트의 문서의 언어로 쓴다.

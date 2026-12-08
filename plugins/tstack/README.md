@@ -32,6 +32,6 @@ claude --plugin-dir ./plugins/tstack
 | playbook 10개 | `skills/t-mode/playbooks/` | 작업의 유형마다 단계의 목록 |
 | principle 12개 | `skills/t-mode/principles/` | 판단의 규칙. 적용할 때 읽는다 |
 | reference 6개 | `skills/t-mode/references/` | 일지, 문서, 리뷰 메모, 보고의 형식 |
-| 검사 | `skills/t-mode/scripts/tstack-check.py` | `trace`, `keywords`, `journal`, `self` |
+| 검사 | `skills/t-mode/scripts/tstack-check.py` | `trace`, `keywords`, `journal`, `slice`, `self` |
 | 회고 | `skills/t-reflect/SKILL.md` | 일지에서 반복된 교정을 찾아 스킬을 고친다 |
 | 리뷰어 | `agents/t-reviewer.md` | 쓴 사람이 아닌 agent의 리뷰 |

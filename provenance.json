@@ -3,6 +3,10 @@
     "repository": "https://github.com/tobyilee/trealworld",
     "commit": "68fc5e24b76724b37dc9cc7e974121ea347c08ed"
   },
+  "baseline": {
+    "tstack": "tstack--v0.2.2",
+    "explain-diff": "explain-diff--v0.1.1"
+  },
   "files": [
     {
       "from": ".claude/skills/explain-diff/SKILL.md",

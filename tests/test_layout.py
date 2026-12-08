@@ -2,6 +2,7 @@
 
 테스트마다 둘이다: 이 저장소를 본다, 그리고 규칙을 어긴 임시의 폴더에서 검사가 문제를 찾는지 본다.
 """
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -19,6 +20,16 @@ def write(folder, name, text=""):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(text.encode("utf-8"))
     return path
+
+
+GIT = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"]
+
+
+def tagged(folder, tag):
+    """폴더를 git 저장소로 만들고 모든 파일을 커밋하고 태그를 단다. 출처의 기록의 검사는 태그를 읽는다 (ADR-0006)."""
+    for args in (["init", "-q", "-b", "main"], ["add", "."], ["commit", "-q", "-m", "release"], ["tag", tag]):
+        done = subprocess.run(GIT + args, cwd=str(folder), capture_output=True, text=True)
+        assert done.returncode == 0, "git %s: %s" % (" ".join(args), done.stderr)
 
 
 def only(problems, prefix):
@@ -208,28 +219,29 @@ class MovedContent(unittest.TestCase):
         same, edited = b"same\n", b"edited\n"
         record = {
             "source": {},
+            "baseline": {"p": "p--v1.0.0"},
             "files": [
-                {"from": "a", "to": "moved/a.md", "blob": provenance.git_blob_hash(same), "changed": None},
-                {"from": "b", "to": "moved/b.md", "blob": provenance.git_blob_hash(b"original\n"), "changed": None},
-                {"from": "c", "to": "moved/c.md", "blob": provenance.git_blob_hash(b"original\n"), "changed": "고쳤다"},
-                {"from": "d", "to": "moved/d.md", "blob": provenance.git_blob_hash(same), "changed": "고쳤다고 적었다"},
-                {"from": "e", "to": "moved/e.md", "blob": provenance.git_blob_hash(same), "changed": None},
+                {"from": "a", "to": "plugins/p/a.md", "blob": provenance.git_blob_hash(same), "changed": None},
+                {"from": "b", "to": "plugins/p/b.md", "blob": provenance.git_blob_hash(b"original\n"), "changed": None},
+                {"from": "c", "to": "plugins/p/c.md", "blob": provenance.git_blob_hash(b"original\n"), "changed": "고쳤다"},
+                {"from": "d", "to": "plugins/p/d.md", "blob": provenance.git_blob_hash(same), "changed": "고쳤다고 적었다"},
+                {"from": "e", "to": "plugins/p/e.md", "blob": provenance.git_blob_hash(same), "changed": None},
             ],
         }
         with tempfile.TemporaryDirectory() as tmp:
             for name, data in (("a", same), ("b", edited), ("c", edited), ("d", same)):
-                write(tmp, "moved/%s.md" % name, data.decode("utf-8"))
+                write(tmp, "plugins/p/%s.md" % name, data.decode("utf-8"))
+            tagged(tmp, "p--v1.0.0")
             found = provenance.content_problems(record, Path(tmp))
         self.assertEqual(
             [
-                "AC-3.2: 내용이 출처와 다른데 바꾼 이유가 없다: moved/b.md",
-                "ADR-0002 규칙 5: 내용이 출처와 같은데 바꾼 이유가 있다: moved/d.md",
-                "AC-3.2: 옮긴 파일이 없다: moved/e.md",
+                "AC-3.2: 내용이 출처와 다른데 바꾼 이유가 없다: plugins/p/b.md",
+                "ADR-0002 규칙 5: 내용이 출처와 같은데 바꾼 이유가 있다: plugins/p/d.md",
+                "AC-3.2: 옮긴 파일이 기준의 태그 p--v1.0.0에 없다: plugins/p/e.md",
             ],
             found,
             "AC-3.2: a(같다)와 c(고쳤고 이유가 있다)는 허용이다",
         )
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,7 @@
 # Plan 03. 일지의 키에 슬라이스를 더한다
 
 - 상태: 승인 (사용자가 결정, 2026-12-08). AI가 썼다. 사용자가 문서 전체를 확인했다 (일지 2026-12-08의 스텝 66). 구현은 사용자의 지시가 있을 때 시작한다.
+  - 수정 (2026-12-08): 작업 1을 끝냈다. AI가 이 줄을 더했다. 요구는 바꾸지 않았다. 알아 둘 것: 이 저장소의 AC-3.2의 테스트는 "ADR-0006"의 문제를 보지 않는다. 그래서 `test_adr0006_3_this_repository_…`을 더했다 (일지 2026-12-08의 스텝 68).
 - 입력: [Spec 03](../spec/03-journal-by-slice.md), [ADR-0005](../adr/0005-journal-by-slice.md), [ADR-0006](../adr/0006-provenance-baseline.md), [ADR-0003](../adr/0003-version-and-release.md), [ADR-0004](../adr/0004-verification.md). Domain은 없다 (일지 2026-12-08의 스텝 62, 63).
 
 ## 방식

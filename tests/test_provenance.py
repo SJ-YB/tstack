@@ -36,8 +36,8 @@ class Adr0002Rule3RecordExists(unittest.TestCase):
     def test_adr0002_3_loader_reads_the_record(self):
         record = provenance.load(ROOT)
         self.assertEqual(
-            ["files", "source"], sorted(record),
-            "ADR-0002 규칙 3: 기록의 맨 위의 키는 source와 files의 둘이어야 한다",
+            ["baseline", "files", "source"], sorted(record),
+            "ADR-0002 규칙 3, ADR-0006 규칙 2: 기록의 맨 위의 키는 source, files, baseline의 셋이어야 한다",
         )
 
 

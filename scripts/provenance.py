@@ -6,6 +6,7 @@
 import hashlib
 import json
 import re
+import subprocess
 from pathlib import Path, PurePosixPath
 
 RECORD = "provenance.json"
@@ -112,21 +113,83 @@ def git_blob_hash(data):
     return hashlib.sha1(header + data).hexdigest()
 
 
+def _plugin_of(target):
+    parts = PurePosixPath(str(target)).parts
+    return parts[1] if len(parts) > 2 and parts[0] == "plugins" else None
+
+
+def _tag_exists(root, tag):
+    done = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", "refs/tags/%s^{commit}" % tag],
+        cwd=str(root), capture_output=True,
+    )
+    return done.returncode == 0
+
+
+def _read_at_tags(root, objects):
+    """`<태그>:<경로>`마다 내용을 준다. 없는 것은 None이다. `git cat-file --batch`를 한 번 부른다."""
+    if not objects:
+        return {}
+    done = subprocess.run(
+        ["git", "cat-file", "--batch"], cwd=str(root), capture_output=True,
+        input="".join(name + "\n" for name in objects).encode("utf-8"),
+    )
+    if done.returncode != 0:
+        raise RuntimeError("git cat-file --batch: %s" % done.stderr.decode("utf-8", "replace"))
+    out, at, found = done.stdout, 0, {}
+    for name in objects:
+        end = out.index(b"\n", at)
+        header = out[at:end].split(b" ")
+        at = end + 1
+        if header[-1] == b"missing" or len(header) != 3:
+            found[name] = None
+            continue
+        size = int(header[2])
+        found[name] = out[at:at + size]
+        at += size + 1
+    return found
+
+
 def content_problems(record, root):
     """옮긴 파일의 내용을 출처의 `blob`과 비교한다. 출처 저장소는 읽지 않는다.
 
+    내용은 작업 트리가 아니고 플러그인의 기준의 태그에서 읽는다 (ADR-0006 규칙 1, Spec 03의 AC-34.1).
     AC-3.2: 바꾼 이유가 없는 파일은 출처와 바이트가 같다.
     ADR-0002 규칙 5: 출처와 같은 파일은 바꾼 이유가 없다 (`null`).
+    ADR-0006 규칙 3: 기준의 태그가 없으면 실패다.
     """
     root = Path(root)
-    problems = []
+    baseline = record.get("baseline")
+    baseline = baseline if isinstance(baseline, dict) else {}
+    problems, reported, usable = [], set(), {}
     for entry in _files(record):
-        target = entry.get("to")
-        path = root / str(target)
-        if not path.is_file():
-            problems.append("AC-3.2: 옮긴 파일이 없다: %s" % target)
+        plugin = _plugin_of(entry.get("to"))
+        if plugin in usable or plugin in reported:
             continue
-        same = git_blob_hash(path.read_bytes()) == entry.get("blob")
+        tag = baseline.get(plugin)
+        if not isinstance(tag, str) or not tag:
+            problems.append("ADR-0006 규칙 2: 플러그인 %s의 기준의 태그가 기록의 baseline에 없다" % plugin)
+            reported.add(plugin)
+        elif not _tag_exists(root, tag):
+            problems.append("ADR-0006 규칙 3: 기준의 태그가 저장소에 없다: %s. 전체의 역사와 태그를 받는다" % tag)
+            reported.add(plugin)
+        else:
+            usable[plugin] = tag
+    names = {}
+    for entry in _files(record):
+        plugin = _plugin_of(entry.get("to"))
+        if plugin in usable:
+            names[id(entry)] = "%s:%s" % (usable[plugin], entry.get("to"))
+    contents = _read_at_tags(root, list(dict.fromkeys(names.values())))
+    for entry in _files(record):
+        if id(entry) not in names:
+            continue
+        target, tag = entry.get("to"), usable[_plugin_of(entry.get("to"))]
+        data = contents.get(names[id(entry)])
+        if data is None:
+            problems.append("AC-3.2: 옮긴 파일이 기준의 태그 %s에 없다: %s" % (tag, target))
+            continue
+        same = git_blob_hash(data) == entry.get("blob")
         changed = entry.get("changed")
         if changed is None and not same:
             problems.append("AC-3.2: 내용이 출처와 다른데 바꾼 이유가 없다: %s" % target)

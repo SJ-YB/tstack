@@ -53,8 +53,10 @@ class Adr0001Layout(unittest.TestCase):
     """ADR-0001의 규칙 1 ~ 5. `support.layout_problems`가 규칙마다 문제의 글을 준다."""
 
     def check_rule(self, prefix):
-        found = only(support.layout_problems(ROOT), prefix)
+        problems = support.layout_problems(ROOT)
+        found = only(problems, prefix)
         self.assertEqual([], found, "%s 이 저장소의 구조가 규칙을 어긴다: %s" % (prefix, found))
+        self.assertEqual([], problems, "%s 이 저장소의 구조에 다른 문제가 있다: %s" % (prefix, problems))
 
     def test_adr0001_1_plugin_folders_are_under_plugins(self):
         self.check_rule("ADR-0001 규칙 1:")

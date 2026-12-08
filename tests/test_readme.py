@@ -26,8 +26,10 @@ def problems_of(text):
 
 class RootReadme(unittest.TestCase):
     def check(self, prefix):
-        found = only(support.readme_problems(ROOT), prefix)
+        problems = support.readme_problems(ROOT)
+        found = only(problems, prefix)
         self.assertEqual([], found, "%s 뿌리의 README가 요구를 어긴다: %s" % (prefix, found))
+        self.assertEqual([], problems, "%s 뿌리의 README에 다른 문제가 있다: %s" % (prefix, problems))
 
     def test_ac6_3_readme_has_an_english_section(self):
         self.check("AC-6.3:")

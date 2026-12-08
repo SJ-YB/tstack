@@ -32,8 +32,10 @@ def good_tree(tmp):
 
 class LicenseAndReadme(unittest.TestCase):
     def check(self, prefix):
-        found = only(support.license_problems(ROOT), prefix)
+        problems = support.license_problems(ROOT)
+        found = only(problems, prefix)
         self.assertEqual([], found, "%s 요구를 어긴다: %s" % (prefix, found))
+        self.assertEqual([], problems, "%s 라이선스와 README에 다른 문제가 있다: %s" % (prefix, problems))
 
     def test_ac2_4_plugin_folders_have_a_readme(self):
         self.check("AC-2.4:")

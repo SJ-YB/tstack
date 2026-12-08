@@ -25,8 +25,10 @@ def only(problems, prefix):
 
 class Manifests(unittest.TestCase):
     def check(self, prefix):
-        found = only(support.manifest_problems(ROOT), prefix)
+        problems = support.manifest_problems(ROOT)
+        found = only(problems, prefix)
         self.assertEqual([], found, "%s 매니페스트가 요구를 어긴다: %s" % (prefix, found))
+        self.assertEqual([], problems, "%s 매니페스트에 다른 문제가 있다: %s" % (prefix, problems))
 
     def test_ac1_1_marketplace_manifest_exists(self):
         self.check("AC-1.1:")

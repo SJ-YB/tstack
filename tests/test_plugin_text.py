@@ -36,8 +36,10 @@ def good_tree(tmp):
 
 class PluginText(unittest.TestCase):
     def check(self, prefix):
-        found = only(support.text_problems(ROOT), prefix)
+        problems = support.text_problems(ROOT)
+        found = only(problems, prefix)
         self.assertEqual([], found, "%s 플러그인의 글이 요구를 어긴다 (%d곳): %s" % (prefix, len(found), found[:6]))
+        self.assertEqual([], problems, "%s 플러그인의 글에 다른 문제가 있다 (%d곳): %s" % (prefix, len(problems), problems[:6]))
 
     def test_ac2_1_relative_links_stay_inside_the_plugin_folder(self):
         self.check("AC-2.1:")

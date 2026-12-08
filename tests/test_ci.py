@@ -53,8 +53,10 @@ def problems_of(text):
 
 class Workflow(unittest.TestCase):
     def check(self, prefix):
-        found = only(support.workflow_problems(ROOT), prefix)
+        problems = support.workflow_problems(ROOT)
+        found = only(problems, prefix)
         self.assertEqual([], found, "%s CI의 workflow가 규칙을 어긴다: %s" % (prefix, found))
+        self.assertEqual([], problems, "%s CI의 workflow에 다른 문제가 있다: %s" % (prefix, problems))
 
     def test_adr0004_8_ci_runs_every_check_on_push_and_pull_request(self):
         self.check("ADR-0004 규칙 8:")

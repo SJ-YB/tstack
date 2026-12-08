@@ -180,13 +180,22 @@ def cmd_keywords(args):
 
 # -------------------------------------------------------------- journal
 
+SLICE_ID = r"[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*"
+NEW_JOURNAL = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}-(" + SLICE_ID + r")\.md$")
+DEFAULT_BRANCH = "refs/remotes/origin/HEAD"
+
+
 def git(*a):
     return subprocess.run(["git", *a], capture_output=True, text=True)
 
 
 def cmd_journal(args):
+    if not args.slice:
+        return inconclusive("journal", "--slice가 없다. 세션의 슬라이스를 준다 (`tstack-check.py slice`)")
+    if not re.fullmatch(SLICE_ID, args.slice):
+        return inconclusive("journal", f"--slice {args.slice}는 슬라이스의 식별자의 모양(예: 03-journal-by-slice)이 아니다")
     date = args.date or datetime.date.today().isoformat()
-    journal = f"{args.docs}/journal/{date}.md"
+    journal = f"{args.docs}/journal/{date}-{args.slice}.md"
     status = git("status", "--porcelain", "--untracked-files=all")
     if status.returncode != 0:
         return inconclusive("journal", "git 저장소가 아니다")
@@ -194,7 +203,7 @@ def cmd_journal(args):
     if not changed:
         last = git("log", "-1", "--name-only", "--format=").stdout.split()
         if journal in last:
-            return report("journal", [], "작업 트리가 깨끗하다. 마지막 커밋에 오늘의 일지가 있다")
+            return report("journal", [], f"작업 트리가 깨끗하다. 마지막 커밋에 {journal}이 있다")
         return report("journal", [], "작업 트리가 깨끗하다. 기록할 변경이 없다")
     if journal in changed:
         steps = len(re.findall(r"^## 스텝 \d+", read(journal), re.M)) if Path(journal).exists() else 0
@@ -207,11 +216,6 @@ def cmd_journal(args):
 
 
 # ---------------------------------------------------------------- slice
-
-SLICE_ID = r"[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*"
-NEW_JOURNAL = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}-(" + SLICE_ID + r")\.md$")
-DEFAULT_BRANCH = "refs/remotes/origin/HEAD"
-
 
 def journal_slices(paths, docs):
     """경로의 목록에서 `<docs>/journal/`의 새 일지의 슬라이스의 식별자를 모은다. 옛 일지는 세지 않는다."""
@@ -308,6 +312,7 @@ def main():
     j = sub.add_parser("journal")
     j.add_argument("--docs", default="docs")
     j.add_argument("--date")
+    j.add_argument("--slice", help="세션의 슬라이스의 식별자. 예: 03-journal-by-slice")
     j.set_defaults(fn=cmd_journal)
     sl = sub.add_parser("slice")
     sl.add_argument("--docs", default="docs")

@@ -4,6 +4,7 @@
   trace     spec과 domain의 ID가 plan과 테스트의 이름에 모두 있는가
   keywords  문서의 RFC 2119 키워드가 규칙대로 쓰였는가
   journal   오늘의 일지가 이 변경과 함께 바뀌었는가
+  slice     이 브랜치가 쓴 일지에서 세션의 슬라이스를 찾는다
   self      t-mode의 색인과 파일이 맞는가
 
 끝의 코드: 0은 통과, 1은 실패, 2는 검사할 수 없음(미확정).
@@ -205,6 +206,43 @@ def cmd_journal(args):
     )
 
 
+# ---------------------------------------------------------------- slice
+
+SLICE_ID = r"[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*"
+NEW_JOURNAL = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}-(" + SLICE_ID + r")\.md$")
+DEFAULT_BRANCH = "refs/remotes/origin/HEAD"
+
+
+def journal_slices(paths, docs):
+    """경로의 목록에서 `<docs>/journal/`의 새 일지의 슬라이스의 식별자를 모은다. 옛 일지는 세지 않는다."""
+    folder = f"{docs}/journal/"
+    found = set()
+    for path in paths:
+        if path.startswith(folder) and "/" not in path[len(folder):]:
+            m = NEW_JOURNAL.match(path[len(folder):])
+            if m:
+                found.add(m.group(1))
+    return found
+
+
+def cmd_slice(args):
+    if git("rev-parse", "--verify", "--quiet", DEFAULT_BRANCH).returncode != 0:
+        return inconclusive("slice", "기본 가지를 모른다: origin/HEAD가 없다. 사용자에게 슬라이스를 묻는다")
+    base = git("merge-base", "HEAD", DEFAULT_BRANCH)
+    if base.returncode != 0:
+        return inconclusive("slice", "HEAD와 origin/HEAD의 merge base가 없다. 사용자에게 슬라이스를 묻는다")
+    committed = git("diff", "--name-only", "--diff-filter=ACMR", base.stdout.strip(), "HEAD", "--", f"{args.docs}/journal/")
+    status = git("status", "--porcelain", "--untracked-files=all", "--", f"{args.docs}/journal/")
+    paths = committed.stdout.splitlines()
+    paths += [line[3:].split(" -> ")[-1].strip('"') for line in status.stdout.splitlines()]
+    slices = sorted(journal_slices(paths, args.docs))
+    if len(slices) == 1:
+        print(slices[0])
+        return PASS
+    listed = ", ".join(slices) if slices else "없음"
+    return inconclusive("slice", f"이 브랜치의 일지의 슬라이스가 {len(slices)}개다 ({listed}). 사용자에게 슬라이스를 묻는다")
+
+
 # ----------------------------------------------------------------- self
 
 REF = re.compile(r"`((?:playbooks|principles|references|scripts)/[A-Za-z0-9_.\-]+)`")
@@ -271,6 +309,9 @@ def main():
     j.add_argument("--docs", default="docs")
     j.add_argument("--date")
     j.set_defaults(fn=cmd_journal)
+    sl = sub.add_parser("slice")
+    sl.add_argument("--docs", default="docs")
+    sl.set_defaults(fn=cmd_slice)
     s = sub.add_parser("self")
     s.set_defaults(fn=cmd_self)
     args = p.parse_args()

@@ -1,9 +1,10 @@
-"""스킬의 글이 새 일지를 말하는지 검사한다. Spec 03의 AC-31.1 ~ AC-31.4, AC-31.6 ~ AC-31.9, AC-32.7, AC-33.1, AC-33.2. ADR-0005의 규칙 10.
+"""스킬의 글이 새 일지를 말하는지 검사한다. Spec 03의 AC-31.1 ~ AC-31.4, AC-31.6 ~ AC-31.10, AC-32.7, AC-33.1 ~ AC-33.3. ADR-0005의 규칙 10.
 
 스킬의 글의 요구다 (Spec 03의 "받아들인 한계" 4번). 글에 그 문장이 있는지 본다. 모델의 행동은 보지 않는다.
 """
 import fnmatch
 import re
+import subprocess
 import unittest
 
 import support
@@ -91,6 +92,27 @@ class OtherTexts(unittest.TestCase):
         }
         missing = [name for name, (path, phrase) in places.items() if phrase not in text(path)]
         self.assertEqual([], missing, "ADR-0005 규칙 3: 검사의 명령의 목록에 slice가 없다: %s" % missing)
+
+
+
+# 작업 5의 때의 이 저장소의 옛 일지다 (Plan 03의 작업 5).
+OLD_JOURNALS = ["docs/journal/2026-11-20.md", "docs/journal/2026-11-21.md", "docs/journal/2026-11-23.md", "docs/journal/2026-12-08.md"]
+
+
+class ThisRepository(unittest.TestCase):
+    def test_ac31_10_claude_md_names_the_new_path(self):
+        body = text(ROOT / "CLAUDE.md")
+        self.assertIn(NEW_PATH, body, "AC-31.10: 이 저장소의 CLAUDE.md가 새 일지의 경로를 적어야 한다")
+        self.assertNotIn(OLD_PATH, body, "AC-31.10: 이 저장소의 CLAUDE.md에 옛 경로가 남아 있다")
+
+    def test_ac33_3_old_journals_keep_their_names(self):
+        tracked = subprocess.run(
+            ["git", "ls-files", "--", "docs/journal"], cwd=str(ROOT), capture_output=True, text=True,
+        ).stdout.split()
+        missing = [name for name in OLD_JOURNALS if name not in tracked or not (ROOT / name).is_file()]
+        self.assertEqual([], missing, "AC-33.3: 옛 일지의 이름이 바뀌었거나 없다: %s" % missing)
+        old_shape = sorted(n for n in tracked if re.fullmatch(r"docs/journal/[0-9]{4}-[0-9]{2}-[0-9]{2}\.md", n))
+        self.assertEqual(OLD_JOURNALS, old_shape, "AC-33.3: 옛 일지는 작업 5의 때의 %d개뿐이다. 새 일지를 옛 이름으로 쓰지 않는다: %s" % (len(OLD_JOURNALS), old_shape))
 
 
 if __name__ == "__main__":

@@ -177,3 +177,37 @@
 **남은 일**:
 
 - 사용자의 답의 뒤에 태그와 push를 한다. 그 출력을 다음 스텝의 일지에 적는다.
+
+## 스텝 6 — 릴리스: `origin/main`에 push했다. fork에서 CI가 돌지 않는다
+
+**요청**: "권장대로." 스텝 5의 질문의 답이다.
+
+**답 (사용자)**: A. 이 브랜치를 `origin/main`에 fast-forward로 push한다 → CI의 성공을 본다 → 그 커밋에 태그를 만들고 push한다.
+
+**한 일 (순서대로)**:
+
+1. 스텝 5의 일지를 커밋했다 (`60c5adb`).
+2. `git fetch origin`의 뒤에 `origin/main`이 HEAD의 조상인 것을 봤다. `git push origin HEAD:main`: `7a7f999..60c5adb  HEAD -> main`. `upstream`에는 push하지 않았다.
+3. CI를 기다렸다. 약 200초 동안 실행이 생기지 않았다.
+4. 원인을 봤다 (아래의 표). 태그는 만들지 않았다.
+
+**검증**:
+
+| 검증할 내용 | 판정 | 증거 |
+|---|---|---|
+| `origin/main`이 `60c5adb`다 | 확인 | `gh api repos/helloybz/tstack/branches/main`: `60c5adb` |
+| fork의 CI의 실행 | 없음 | `actions/runs`의 `total_count`: 0. `60c5adb`의 `check-runs`: 0 |
+| fork의 Actions의 설정 | 켜져 있다 | `actions/permissions`: `enabled: true`. workflow `check`는 `active` |
+| upstream의 CI | 돈다 | `tobyilee/tstack`의 마지막 3개의 실행이 `success`다. 지난 릴리스의 CI는 upstream의 CI였다 |
+| 원인 | 추정 | GitHub는 fork의 workflow를 저장소의 주인이 Actions의 탭에서 한 번 허락하기 전에는 돌리지 않는다. API의 설정으로는 이 상태가 보이지 않는다 |
+
+**질문 (AI)**: CI가 없는 상태에서 태그를 어떻게 하는가.
+
+| 선택지 | 내용 |
+|---|---|
+| A1 (권장) | 사용자가 fork의 Actions의 탭에서 workflow를 허락한다. 그 뒤에 AI가 이 일지의 커밋을 `origin/main`에 push한다. 그 push가 CI를 돌린다. CI가 성공하면 그 커밋에 태그를 만들고 push한다 |
+| A2 | CI 없이 `60c5adb`에 태그를 만들고 push한다. 증거는 로컬의 테스트(Python 3.14, 3.9.6, macOS)뿐이다. CI의 다른 OS는 보지 못한다 |
+
+**관찰**:
+
+- 지난 릴리스의 "CI의 성공"은 upstream의 저장소에서 본 것이었다. fork로 옮긴 뒤의 첫 릴리스에서 fork의 CI가 한 번도 돌지 않았다는 것을 알았다. Plan 03은 이것을 가정하지 않았다.

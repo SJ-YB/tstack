@@ -3,6 +3,7 @@
 테스트는 임시의 git 저장소에서 상태를 만든다. 원격은 없다. `refs/remotes/origin/HEAD`를 직접 만들어서 기본 가지를 정한다.
 """
 import ast
+import json
 import subprocess
 import sys
 import tempfile
@@ -154,11 +155,15 @@ class SliceCommand(unittest.TestCase):
         self.assertEqual({"git"}, programs, "ADR-0005 규칙 11: 바깥의 프로그램은 git만 부른다")
 
 
+RELEASE_030 = "tstack--v0.3.0"
+
+
 class Release030(unittest.TestCase):
-    def test_ac35_1_tstack_version_is_0_3_0(self):
+    def test_ac35_1_release_tag_has_tstack_version_0_3_0(self):
+        released = json.loads(git(ROOT, "show", "%s:plugins/tstack/.claude-plugin/plugin.json" % RELEASE_030))
         self.assertEqual(
-            "0.3.0", support.plugin_manifest(ROOT, "tstack").get("version"),
-            "AC-35.1: tstack의 플러그인 매니페스트의 version은 0.3.0이어야 한다",
+            "0.3.0", released.get("version"),
+            "AC-35.1: 릴리스의 태그 %s의 tstack의 플러그인 매니페스트의 version은 0.3.0이어야 한다" % RELEASE_030,
         )
 
     def test_ac35_2_explain_diff_is_the_same_as_its_last_release(self):

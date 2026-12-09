@@ -264,3 +264,24 @@
 
 1. Spec 03의 상태의 줄에 확인을 적었다. 이 일지를 썼다.
 2. 검사를 모두 돌린다. 커밋한다. `origin/main`에 push한다. CI의 성공을 본다. `claude plugin tag plugins/tstack --push`를 돌린다. 결과는 다음 스텝에 적는다.
+
+## 스텝 24 — 릴리스: `tstack--v0.3.1`을 push했다
+
+**요청**: 스텝 23의 "나머지는 니가 알아서 마무리해."의 계속이다. 스텝 23의 커밋이 이 릴리스의 커밋이다.
+
+**한 일 (순서대로)**: ADR-0003의 릴리스의 순서다.
+
+1. `version` `0.3.1` (스텝 21). 검사를 모두 돌렸다: 전체 테스트, `trace --tests tests`, `keywords`, `self`, `journal --slice 03-journal-by-slice`, `claude plugin validate plugins/tstack`. 모두 통과했다.
+2. `git push origin HEAD:main`: `0416ae0..e17c24e`. 커밋 5개다 (`7c6b04d` ~ `e17c24e`).
+3. CI의 실행 48211677647: `success` (job 3개, `check (Python 3.9)`, `check (Python 3.x)`, `install from GitHub`).
+4. 작업 트리가 깨끗하고 `HEAD`가 `e17c24e`인 곳에서 `claude plugin tag plugins/tstack --push`를 돌렸다. `Created tag tstack--v0.3.1`, `Pushed to origin`.
+
+**검증**:
+
+| 검증할 내용 | 판정 | 증거 |
+|---|---|---|
+| 원격의 태그 | 확인 | `git ls-remote --tags origin`: `tstack--v0.3.1^{}` = `e17c24e` |
+| 태그의 커밋 = CI가 성공한 커밋 | 확인 | 둘 다 `e17c24e` |
+| 태그의 뒤의 전체 테스트 | 확인 | `OK (skipped=1)`. AC-5.1의 비교의 기준이 `tstack--v0.3.1`이 된다 |
+
+**남은 일**: 없음. 이 일지의 커밋은 태그의 뒤의 커밋이다. 사용자가 마무리를 맡겼으므로 push한다.

@@ -4,8 +4,8 @@
 
 기록을 규칙에 맞춘다. "결정이 없는 단순한 스텝"도 스텝이다.
 
-1. `git status`와 `git diff --stat`을 읽는다. 내가 만들지 않은 파일, 이 스텝에 속하지 않는 파일, 남은 임시 파일, 되돌리지 않은 결함을 찾는다.
-2. 일지를 쓴다 (`references/journal-format.md`). 커밋의 전에 쓴다.
+1. `git status`와 `git diff --stat`을 읽는다. 내가 만들지 않은 파일, 이 스텝에 속하지 않는 파일, 남은 임시 파일, 되돌리지 않은 결함을 찾는다. 글을 바꿨으면 `git diff`를 읽는다. 새 문장마다 출처가 있는지, 위치가 맞는지 본다.
+2. 일지를 쓴다 (`references/journal-format.md`). 커밋의 전에 쓴다. 일지와 보고의 숫자마다 그 숫자를 낸 명령을 다시 돌려서 대조한다. 손으로 센 숫자는 쓰지 않는다.
 3. `scripts/tstack-check.py journal --slice <세션의 슬라이스>`를 돌린다 (`references/journal-format.md`의 "세션의 슬라이스").
 4. 보고를 쓴다 (`references/report-template.md`).
 5. 커밋의 요청이 없으면 8번으로 간다.

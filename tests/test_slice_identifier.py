@@ -1,9 +1,10 @@
-"""슬라이스의 식별자를 브레인스토밍의 번호로 짓는다. Spec 04의 AC-41.1 ~ AC-41.5, AC-42.1 ~ AC-42.7, AC-43.1, AC-44.1, AC-44.2. ADR-0007의 규칙 1 ~ 5.
+"""슬라이스의 식별자를 브레인스토밍의 번호로 짓는다. Spec 04의 AC-41.1 ~ AC-41.5, AC-42.1 ~ AC-42.7, AC-43.1, AC-44.1, AC-44.2, AC-45.1. ADR-0007의 규칙 1 ~ 5.
 
 AC-41 ~ AC-44는 스킬의 글의 요구다 (Spec 04의 "받아들인 한계" 4번). 글에 그 문장이 있는지 본다. 모델의 행동은 보지 않는다 (ADR-0007의 규칙 5).
 ADR-0007의 규칙 1은 `tstack-check.py`의 `slice`와 `journal`을 임시의 git 저장소에서 돌린다.
 """
 import ast
+import json
 import subprocess
 import sys
 import tempfile
@@ -175,6 +176,28 @@ class CheckSeesOnlyTheShape(unittest.TestCase):
                 )
                 code, out = check(repo, "journal", "--date", DAY, "--slice", slice_id)
                 self.assertEqual(0, code, "ADR-0007 규칙 1: journal이 --slice %s를 받아야 한다: %s" % (slice_id, out))
+
+
+RELEASE_040 = "tstack--v0.4.0"
+MANIFEST = "plugins/tstack/.claude-plugin/plugin.json"
+
+
+class Release040(unittest.TestCase):
+    def test_ac45_1_release_tag_has_tstack_version_0_4_0(self):
+        """태그가 있으면 태그의 매니페스트를 본다. 태그의 앞(릴리스의 커밋의 CI)에는 태그로 만들 작업 트리의 매니페스트를 본다."""
+        tagged = subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", "refs/tags/%s" % RELEASE_040],
+            cwd=str(ROOT), capture_output=True, text=True,
+        ).returncode == 0
+        if tagged:
+            shown = subprocess.run(
+                ["git", "show", "%s:%s" % (RELEASE_040, MANIFEST)], cwd=str(ROOT), capture_output=True, text=True,
+            )
+            self.assertEqual(0, shown.returncode, "AC-45.1: %s의 매니페스트를 읽지 못했다: %s" % (RELEASE_040, shown.stderr))
+            version, where = json.loads(shown.stdout).get("version"), "릴리스의 태그 %s" % RELEASE_040
+        else:
+            version, where = json.loads((ROOT / MANIFEST).read_text(encoding="utf-8")).get("version"), "태그가 없다. 작업 트리"
+        self.assertEqual("0.4.0", version, "AC-45.1: %s의 tstack의 플러그인 매니페스트의 version은 0.4.0이어야 한다" % where)
 
 
 if __name__ == "__main__":

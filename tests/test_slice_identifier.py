@@ -1,4 +1,4 @@
-"""슬라이스의 식별자를 브레인스토밍의 번호로 짓는다. Spec 04의 AC-41.1 ~ AC-41.5, AC-42.1 ~ AC-42.6, AC-43.1, AC-44.1, AC-44.2. ADR-0007의 규칙 1 ~ 5.
+"""슬라이스의 식별자를 브레인스토밍의 번호로 짓는다. Spec 04의 AC-41.1 ~ AC-41.5, AC-42.1 ~ AC-42.7, AC-43.1, AC-44.1, AC-44.2. ADR-0007의 규칙 1 ~ 5.
 
 AC-41 ~ AC-44는 스킬의 글의 요구다 (Spec 04의 "받아들인 한계" 4번). 글에 그 문장이 있는지 본다. 모델의 행동은 보지 않는다 (ADR-0007의 규칙 5).
 ADR-0007의 규칙 1은 `tstack-check.py`의 `slice`와 `journal`을 임시의 git 저장소에서 돌린다.
@@ -88,6 +88,9 @@ class SkillText(unittest.TestCase):
             "AC-42.6: 킥오프의 playbook에서 식별자의 제안이 브레인스토밍을 쓰는 단계보다 앞이어야 한다",
         )
 
+    def test_ac42_7_steps_before_the_identifier_go_to_the_first_journal(self):
+        self.says("AC-42.7", FORMAT, "식별자가 정해지기 전의 스텝은 식별자가 정해진 뒤의 첫 일지에 스텝 1로 적는다")
+
     # 목표 43
     def test_ac43_1_design_docs_sends_to_kickoff_without_brainstorming(self):
         self.says("AC-43.1", DESIGN, "슬라이스의 브레인스토밍이 없으면 킥오프(`kickoff.md`)를 먼저 한다")
@@ -123,7 +126,7 @@ class TextTestsUseFixedPhrases(unittest.TestCase):
             node for node in ast.walk(tree)
             if isinstance(node, ast.FunctionDef) and node.name.startswith(("test_ac41_", "test_ac42_", "test_ac43_", "test_ac44_"))
         ]
-        self.assertEqual(14, len(text_tests), "ADR-0007 규칙 5: 스킬의 글의 요구(AC-41.1 ~ AC-44.2)의 테스트는 14개다")
+        self.assertEqual(15, len(text_tests), "ADR-0007 규칙 5: 스킬의 글의 요구(AC-41.1 ~ AC-44.2)의 테스트는 15개다")
         without = [
             node.name for node in text_tests
             if not any(

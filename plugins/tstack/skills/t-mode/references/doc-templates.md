@@ -4,11 +4,13 @@
 
 | 문서 | 위치 | 답하는 질문 |
 |---|---|---|
-| 브레인스토밍 | `docs/brainstorming/NN-<이름>.md` | 무엇을 모르는가 |
-| spec | `docs/spec/NN-<슬라이스>.md` | 무엇을 만드는가 |
+| 브레인스토밍 | `docs/brainstorming/<슬라이스의 식별자>.md` | 무엇을 모르는가 |
+| spec | `docs/spec/<슬라이스의 식별자>.md` | 무엇을 만드는가 |
 | domain | `docs/domain/NN-<이름>.md` | 어떤 말을 쓰고 무엇이 깨지면 안 되는가 |
 | ADR | `docs/adr/NNNN-<결정>.md` | 어떻게 만들고 왜 그렇게 정했는가 |
-| plan | `docs/plan/NN-<슬라이스>.md` | 어떤 순서로 만들고 무엇으로 검증하는가 |
+| plan | `docs/plan/<슬라이스의 식별자>.md` | 어떤 순서로 만들고 무엇으로 검증하는가 |
+
+`<슬라이스의 식별자>`는 `journal-format.md`의 "슬라이스의 식별자"다. 한 슬라이스의 브레인스토밍, spec, plan, 새 일지는 같은 식별자를 쓴다. 슬라이스가 아닌 브레인스토밍은 `NN-<키워드>.md`다. domain과 ADR의 이름은 식별자를 따르지 않는다.
 
 ## spec
 

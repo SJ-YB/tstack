@@ -5,6 +5,7 @@
   keywords  문서의 RFC 2119 키워드가 규칙대로 쓰였는가
   journal   오늘의 일지가 이 변경과 함께 바뀌었는가
   slice     이 브랜치가 쓴 일지에서 세션의 슬라이스를 찾는다
+            docs/journal이 다른 git 저장소에 있으면 일지의 `브랜치:` 줄에서 찾는다
   self      t-mode의 색인과 파일이 맞는가
 
 끝의 코드: 0은 통과, 1은 실패, 2는 검사할 수 없음(미확정).
@@ -12,6 +13,7 @@
 """
 import argparse
 import datetime
+import os
 import re
 import subprocess
 import sys
@@ -44,6 +46,29 @@ def inconclusive(name, why):
     return INCONCLUSIVE
 
 
+# ------------------------------------------------------------------ git
+
+def git(*a):
+    return subprocess.run(["git", *a], capture_output=True, text=True)
+
+
+def changed_paths(status):
+    """`git status --porcelain`의 출력에서 경로를 뺀다."""
+    return [line[3:].split(" -> ")[-1].strip('"') for line in status.stdout.splitlines()]
+
+
+def docs_repo(docs):
+    """`<docs>/journal`이 다른 git 저장소에 있으면 문서의 폴더의 실제 경로를 준다. 아니면 None이다 (ADR-0008 규칙 1)."""
+    journal = os.path.join(docs, "journal")
+    if not os.path.isdir(journal):
+        return None
+    here = git("rev-parse", "--show-toplevel")
+    there = git("-C", journal, "rev-parse", "--show-toplevel")
+    if here.returncode != 0 or there.returncode != 0 or here.stdout == there.stdout:
+        return None
+    return os.path.dirname(os.path.realpath(journal))
+
+
 # ---------------------------------------------------------------- trace
 
 AC_ROW = re.compile(r"^\|\s*(AC-\d+\.\d+)\s*\|")
@@ -54,9 +79,12 @@ AC_ONE = re.compile(r"AC-\d+\.\d+")
 R_ONE = re.compile(r"(?<![A-Za-z0-9])R\d+(?![0-9A-Za-z])")
 
 
-def defined_ids(folder, row):
+DOMAIN_LINK = re.compile(r"\]\((?:\.\./|\./)*domain/([^)#\s/]+\.md)(?:#[^)]*)?\)")
+
+
+def defined_ids(files, row):
     ids, dup = [], []
-    for f in sorted(Path(folder).glob("*.md")):
+    for f in files:
         for line in read(f).splitlines():
             m = row.match(line)
             if m:
@@ -81,20 +109,29 @@ def test_token(id_):
 
 def cmd_trace(args):
     docs = Path(args.docs)
-    acs, dup_ac = defined_ids(docs / "spec", AC_ROW)
-    rules, dup_r = defined_ids(docs / "domain", R_ROW)
+    all_specs, all_domains, all_plans = (sorted((docs / d).glob("*.md")) for d in ("spec", "domain", "plan"))
+    specs, domains, plans = all_specs, all_domains, all_plans
+    if args.slice:
+        spec = docs / "spec" / f"{args.slice}.md"
+        if spec not in all_specs:
+            return inconclusive("trace", f"슬라이스의 spec이 없다: {spec}")
+        specs = [spec]
+        plans = [p for p in all_plans if p.name == spec.name]
+        linked = {name for f in specs + plans for name in DOMAIN_LINK.findall(read(f))}
+        domains = [d for d in all_domains if d.name in linked]
+    acs, dup_ac = defined_ids(specs, AC_ROW)
+    rules, dup_r = defined_ids(domains, R_ROW)
     ids = acs + rules
     if not ids:
         return inconclusive("trace", f"{docs}/spec과 {docs}/domain의 표에 ID가 없다")
     problems = [f"ID가 두 번 정의됐다: {d}" for d in dup_ac + dup_r]
 
-    plans = sorted((docs / "plan").glob("*.md"))
     if plans:
         planned = set()
         for p in plans:
             planned |= ids_in_text(read(p))
         problems += [f"plan에 없다: {i}" for i in ids if i not in planned]
-        known = set(ids)
+        known = set(defined_ids(all_specs, AC_ROW)[0] + defined_ids(all_domains, R_ROW)[0])
         problems += [f"plan이 없는 ID를 가리킨다: {i}" for i in sorted(planned - known)]
     else:
         problems.append(f"{docs}/plan에 문서가 없다")
@@ -185,8 +222,15 @@ NEW_JOURNAL = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}-(" + SLICE_ID + r")\.md$"
 DEFAULT_BRANCH = "refs/remotes/origin/HEAD"
 
 
-def git(*a):
-    return subprocess.run(["git", *a], capture_output=True, text=True)
+def own_documents(paths, docs, slice_id):
+    """문서 저장소의 경로에서 이 슬라이스의 문서만 `<docs>/<폴더>/<파일>`의 모양으로 준다."""
+    own = []
+    for path in paths:
+        folder, name = os.path.split(path)
+        dated = NEW_JOURNAL.match(name)
+        if (dated.group(1) if dated else os.path.splitext(name)[0]) == slice_id:
+            own.append(f"{docs}/{os.path.basename(folder)}/{name}")
+    return own
 
 
 def cmd_journal(args):
@@ -199,7 +243,11 @@ def cmd_journal(args):
     status = git("status", "--porcelain", "--untracked-files=all")
     if status.returncode != 0:
         return inconclusive("journal", "git 저장소가 아니다")
-    changed = [line[3:].split(" -> ")[-1].strip('"') for line in status.stdout.splitlines()]
+    changed = changed_paths(status)
+    other = docs_repo(args.docs)
+    if other:
+        there = git("-C", other, "status", "--porcelain", "--untracked-files=all", "--", ".")
+        changed += own_documents(changed_paths(there), args.docs, args.slice)
     if not changed:
         last = git("log", "-1", "--name-only", "--format=").stdout.split()
         if journal in last:
@@ -229,16 +277,52 @@ def journal_slices(paths, docs):
     return found
 
 
+BRANCH_LINE = re.compile(r"^브랜치:\s*`?([^`\s]+)`?\s*$")
+
+
+def journal_branch(path):
+    """일지의 첫 `## 스텝`의 앞에 있는 `브랜치:` 줄의 이름을 준다. 없으면 None이다."""
+    for line in read(path).splitlines():
+        if line.startswith("## 스텝"):
+            return None
+        m = BRANCH_LINE.match(line)
+        if m:
+            return m.group(1)
+    return None
+
+
+def slice_from_branch_lines(docs):
+    """문서 저장소에는 슬라이스의 브랜치가 없다. 그래서 일지의 `브랜치:` 줄에서 찾는다 (Spec 05의 목표 52)."""
+    branch = git("branch", "--show-current").stdout.strip()
+    if not branch:
+        return inconclusive("slice", "브랜치가 없다 (detached HEAD). 사용자에게 슬라이스를 묻는다")
+    default = git("symbolic-ref", "--short", DEFAULT_BRANCH).stdout.strip()
+    if default == f"origin/{branch}":
+        return inconclusive("slice", f"지금의 브랜치 {branch}가 기본 가지다. 사용자에게 슬라이스를 묻는다")
+    slices = set()
+    for path in Path(docs, "journal").glob("*.md"):
+        m = NEW_JOURNAL.match(path.name)
+        if m and journal_branch(path) == branch:
+            slices.add(m.group(1))
+    if len(slices) == 1:
+        print(slices.pop())
+        return PASS
+    listed = ", ".join(sorted(slices)) if slices else "없음"
+    return inconclusive("slice", f"`브랜치: {branch}`가 있는 일지의 슬라이스가 {len(slices)}개다 ({listed}). 사용자에게 슬라이스를 묻는다")
+
+
 def cmd_slice(args):
     if git("rev-parse", "--verify", "--quiet", DEFAULT_BRANCH).returncode != 0:
         return inconclusive("slice", "기본 가지를 모른다: origin/HEAD가 없다. 사용자에게 슬라이스를 묻는다")
+    if docs_repo(args.docs):
+        return slice_from_branch_lines(args.docs)
     base = git("merge-base", "HEAD", DEFAULT_BRANCH)
     if base.returncode != 0:
         return inconclusive("slice", "HEAD와 origin/HEAD의 merge base가 없다. 사용자에게 슬라이스를 묻는다")
     committed = git("diff", "--name-only", "--diff-filter=ACMR", base.stdout.strip(), "HEAD", "--", f"{args.docs}/journal/")
     status = git("status", "--porcelain", "--untracked-files=all", "--", f"{args.docs}/journal/")
     paths = committed.stdout.splitlines()
-    paths += [line[3:].split(" -> ")[-1].strip('"') for line in status.stdout.splitlines()]
+    paths += changed_paths(status)
     slices = sorted(journal_slices(paths, args.docs))
     if len(slices) == 1:
         print(slices[0])
@@ -304,6 +388,7 @@ def main():
     t.add_argument("--docs", default="docs")
     t.add_argument("--tests", default="src/test")
     t.add_argument("--no-tests", action="store_true")
+    t.add_argument("--slice", help="이 슬라이스의 spec, plan, 링크한 domain만 본다. 예: 05-docs-repository")
     t.set_defaults(fn=cmd_trace)
     k = sub.add_parser("keywords")
     k.add_argument("files", nargs="*")

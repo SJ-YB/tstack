@@ -3,6 +3,7 @@
 테스트는 임시의 저장소 둘을 만든다: 코드 저장소 `app`과 문서 저장소 `notes`.
 `app/docs/<폴더>`는 `notes/app/<폴더>`로 가는 심볼릭 링크다.
 """
+import json
 import subprocess
 import sys
 import tempfile
@@ -364,6 +365,24 @@ class SameRepository(Temp):
         code, out = run(app, "slice")
         self.assertEqual(UNDECIDED, code, "ADR-0008 규칙 2: 문서 저장소가 없으면 브랜치의 줄을 읽지 않는다: %s" % out)
         self.assertIn("0개", out, "ADR-0008 규칙 2: 미확정의 이유가 ADR-0005의 규칙 7이어야 한다: %s" % out)
+
+
+RELEASE_050 = "tstack--v0.5.0"
+MANIFEST = "plugins/tstack/.claude-plugin/plugin.json"
+
+
+class Release050(unittest.TestCase):
+    def test_ac55_1_release_tag_has_tstack_version_0_5_0(self):
+        """태그가 있으면 태그의 매니페스트를 본다. 태그의 앞에는 태그로 만들 작업 트리의 매니페스트를 본다."""
+        tagged = subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", "refs/tags/%s" % RELEASE_050],
+            cwd=str(ROOT), capture_output=True, text=True,
+        ).returncode == 0
+        if tagged:
+            version, where = json.loads(git(ROOT, "show", "%s:%s" % (RELEASE_050, MANIFEST))).get("version"), "릴리스의 태그 %s" % RELEASE_050
+        else:
+            version, where = json.loads((ROOT / MANIFEST).read_text(encoding="utf-8")).get("version"), "태그가 없다. 작업 트리"
+        self.assertEqual("0.5.0", version, "AC-55.1: %s의 tstack의 플러그인 매니페스트의 version은 0.5.0이어야 한다" % where)
 
 
 if __name__ == "__main__":

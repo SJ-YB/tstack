@@ -209,8 +209,10 @@ python3 plugins/tstack/skills/t-mode/scripts/tstack-check.py keywords
 
 다른 프로젝트에서는 그 프로젝트의 뿌리에서 같은 스크립트를 전체 경로로 돌린다. 세션의 안에서는 `t-mode`가 이 스크립트를 자기의 폴더에서 찾아서 돌린다.
 
+- `trace`에 `--slice <슬라이스>`를 주면 그 슬라이스의 spec, plan, 링크한 domain만 본다. 주지 않으면 모든 문서를 본다.
 - `trace`는 테스트의 폴더를 `src/test`에서 찾는다. 다른 폴더면 `--tests <폴더>`를 준다. 문서만 보려면 `--no-tests`를 준다.
 - 문서의 폴더가 `docs`가 아니면 `--docs <폴더>`를 준다.
+- `docs/<폴더>`를 다른 git 저장소로 가는 심볼릭 링크로 둬도 된다. `journal`과 `slice`가 그 저장소를 본다. 쓰는 방법은 `skills/t-mode/references/journal-format.md`의 "문서를 다른 저장소에 둘 때"에 있다.
 
 끝의 코드: `0`은 통과, `1`은 실패, `2`는 미확정이다.
 

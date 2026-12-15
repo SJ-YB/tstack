@@ -283,6 +283,56 @@ class Trace(Temp):
         self.assertIn("AC-9.9", out, "AC-53.3: 없는 ID를 말해야 한다: %s" % out)
 
 
+T_MODE = ROOT / "plugins" / "tstack" / "skills" / "t-mode"
+FORMAT = T_MODE / "references" / "journal-format.md"
+TRACE = "`scripts/tstack-check.py trace --slice <세션의 슬라이스>`"
+
+
+class SkillText(unittest.TestCase):
+    """스킬의 글의 요구다. 글에 그 문장이 있는지 본다. 모델의 행동은 보지 않는다."""
+
+    def section(self):
+        body = FORMAT.read_text(encoding="utf-8")
+        title = "## 문서를 다른 저장소에 둘 때\n"
+        self.assertIn(title, body, "AC-54: 일지의 형식에 문서 저장소의 절이 없다")
+        return body.split(title, 1)[1].split("\n## ", 1)[0]
+
+    def test_ac54_1_journal_head_names_the_branch(self):
+        self.assertIn(
+            "일지의 머리에 `브랜치: <브랜치의 이름>`을 적는다", self.section(),
+            "AC-54.1: 일지의 형식이 브랜치의 줄을 적게 해야 한다",
+        )
+
+    def test_ac54_1_the_written_line_is_the_line_the_check_reads(self):
+        """글이 보여 주는 예를 그대로 일지에 넣으면 `slice`가 찾는다."""
+        example = next((l for l in self.section().splitlines() if l.startswith("브랜치: ")), "")
+        self.assertTrue(example, "AC-54.1: 절에 브랜치의 줄의 예가 없다")
+        with tempfile.TemporaryDirectory() as tmp:
+            app, _ = linked(tmp)
+            git(app, "checkout", "-q", "-b", example.split(": ", 1)[1])
+            write(app, MINE, "# 작업 일지\n\n%s\n\n## 스텝 1\n" % example)
+            code, out = run(app, "slice")
+        self.assertEqual((PASS, S), (code, out.strip()), "AC-54.1: 예의 줄을 slice가 읽어야 한다")
+
+    def test_ac54_2_wrap_up_reads_both_and_commits_code_first(self):
+        body = (T_MODE / "playbooks" / "wrap-up.md").read_text(encoding="utf-8")
+        for phrase in ("문서가 다른 저장소에 있으면 두 저장소의 상태를 읽는다", "코드를 먼저 커밋하고 문서를 나중에 커밋한다"):
+            self.assertIn(phrase, body, "AC-54.2: 마무리의 playbook에 이 문장이 없다: %s" % phrase)
+
+    def test_ac54_3_playbooks_run_trace_with_slice(self):
+        for name in ("plan-task.md", "conformance.md", "status.md"):
+            with self.subTest(name):
+                body = (T_MODE / "playbooks" / name).read_text(encoding="utf-8")
+                self.assertIn(TRACE, body, "AC-54.3: %s의 trace의 명령에 --slice가 없다" % name)
+                self.assertNotIn("`scripts/tstack-check.py trace`", body, "AC-54.3: %s에 --slice가 없는 trace의 명령이 남아 있다" % name)
+
+    def test_ac54_4_code_does_not_point_at_the_docs_repository(self):
+        self.assertIn(
+            "코드는 다른 저장소의 문서를 가리키지 않는다", self.section(),
+            "AC-54.4: 일지의 형식이 코드에서 문서 저장소를 가리키지 않게 해야 한다",
+        )
+
+
 class SameRepository(Temp):
     def test_adr0008_1_link_inside_the_same_repository_is_not_another_repository(self):
         app = code_repo(self.tmp)

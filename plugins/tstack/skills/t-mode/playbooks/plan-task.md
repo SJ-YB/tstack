@@ -10,7 +10,7 @@
 4. 전체 빌드와 전체 테스트를 돌린다. 테스트의 수를 전 → 후로 적는다.
 5. 처음부터 통과한 테스트와 "없어야 한다"의 규칙에는 결함을 넣는다. 실패를 보고 되돌린다 (`principles/see-it-fail.md`).
 6. 실제로 띄우고 요청을 보낸다. 테스트에 없는 입력도 보낸다 (`principles/real-surface.md`).
-7. `scripts/tstack-check.py trace`를 돌린다.
+7. `scripts/tstack-check.py trace --slice <세션의 슬라이스>`를 돌린다.
 8. 구현이 정한 결론을 문서에 적는다. 승인된 문서를 고친 곳은 "확인이 필요하다"로 표시한다. 남은 일은 plan의 뒤의 작업에 넣자고 제안한다.
 9. **마무리**를 한다 (`wrap-up.md`).
 

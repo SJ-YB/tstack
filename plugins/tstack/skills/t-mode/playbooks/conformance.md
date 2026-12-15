@@ -10,7 +10,7 @@
 4. 어긋난 곳: 답이 문서에 있으면 테스트를 먼저 쓰고 고친다. 새 결정이 필요하면 고치지 않는다. 목록에 남긴다.
 5. 강제가 없는 곳: 테스트를 더한다 (`principles/encode-in-checks.md`). 문장과 정확히 맞지 않는 테스트는 넣지 않는다.
 6. 결함을 하나씩 넣고 전체 테스트를 돌린다. 잡은 테스트를 적는다. 되돌린다 (`principles/see-it-fail.md`).
-7. 대조가 찾은 문서의 결함을 고친다. `scripts/tstack-check.py trace`와 `scripts/tstack-check.py keywords`를 돌린다.
+7. 대조가 찾은 문서의 결함을 고친다. `scripts/tstack-check.py trace --slice <세션의 슬라이스>`와 `scripts/tstack-check.py keywords`를 돌린다. 모든 슬라이스의 문서를 대조했으면 `--slice`를 뺀다.
 8. **마무리**를 한다 (`wrap-up.md`).
 
 **보고:** 넷으로 나눈 표, 고친 곳, 더한 테스트와 그것이 강제하는 문장, 결함을 넣은 표, 고치지 않은 어긋남과 필요한 결정, 대조하지 않은 범위.

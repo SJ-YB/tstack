@@ -139,3 +139,18 @@
 | 전체 테스트 | 233 → 234개. 통과, 1개는 skip |
 | `trace --tests tests --slice 05-docs-repository` | 통과. 수용 기준 15개에 모두 테스트가 있다 |
 | `keywords`, `self` | 통과 |
+
+## 스텝 5 — `tstack` `0.5.0`의 릴리스의 결과를 적는다
+
+**요청**: 스텝 4와 같다.
+
+**검증**:
+
+| 검증할 내용 | 결과 |
+|---|---|
+| `origin/main`에 push | `c4a419d` (`git ls-remote`) |
+| 그 커밋의 CI | 성공. 작업 3개: Python 3.9, Python 3.x, `install from GitHub` |
+| 태그 `tstack--v0.5.0` | `c4a419d`를 가리킨다. 매니페스트의 `version`은 `0.5.0`이다 |
+| 설치한 사본 | `0.5.0`. `plugins/tstack`과 같다 (`diff -rq`) |
+
+**남은 일**: 없다. Plan 05의 작업 3개가 끝났다.

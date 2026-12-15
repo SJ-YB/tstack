@@ -13,7 +13,7 @@ import claude_cli
 import support
 
 ROOT = support.ROOT
-REPOSITORY = "tobyilee/tstack"
+REPOSITORY = "SJ-YB/tstack"
 PLUGINS = ("tstack", "explain-diff")
 
 

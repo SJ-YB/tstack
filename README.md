@@ -14,7 +14,7 @@ This repository is a Claude Code plugin marketplace. It has 2 plugins.
 Install. Run these commands in a Claude Code session, one at a time:
 
 ```text
-/plugin marketplace add tobyilee/tstack
+/plugin marketplace add SJ-YB/tstack
 ```
 
 ```text
@@ -45,7 +45,7 @@ tstack의 리뷰의 단계는 explain-diff가 있으면 설명 문서를 만든�
 Claude Code의 세션에서 아래의 명령을 하나씩 돌린다. 한 번에 한 줄을 붙인다. 첫 명령은 마켓플레이스를 등록한다. 둘째와 셋째 명령은 플러그인을 설치한다. 하나만 설치해도 된다.
 
 ```text
-/plugin marketplace add tobyilee/tstack
+/plugin marketplace add SJ-YB/tstack
 ```
 
 ```text
@@ -56,7 +56,7 @@ Claude Code의 세션에서 아래의 명령을 하나씩 돌린다. 한 번에 
 /plugin install explain-diff@tstack
 ```
 
-셸에서는 같은 명령을 `claude plugin`으로 돌린다 (`claude plugin marketplace add tobyilee/tstack`).
+셸에서는 같은 명령을 `claude plugin`으로 돌린다 (`claude plugin marketplace add SJ-YB/tstack`).
 
 설치의 이름의 `@`의 뒤는 마켓플레이스의 이름이다. 저장소의 이름과 글자는 같지만 다른 것이다.
 
@@ -77,7 +77,7 @@ claude plugin update explain-diff@tstack
 플러그인의 파일을 고치면서 쓰려면 저장소를 받고, 설치하지 않고 플러그인의 폴더를 바로 올린다. Claude Code가 그 폴더를 그 자리에서 읽는다. 고친 것이 다음 세션에 적용된다.
 
 ```text
-git clone https://github.com/tobyilee/tstack.git
+git clone https://github.com/SJ-YB/tstack.git
 cd tstack
 claude --plugin-dir ./plugins/tstack
 ```

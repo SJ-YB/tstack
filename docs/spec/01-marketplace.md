@@ -32,7 +32,7 @@
 
 | 말 | 뜻 |
 |---|---|
-| 저장소 | GitHub의 `tobyilee/tstack`과 그 작업 사본. |
+| 저장소 | GitHub의 `SJ-YB/tstack`과 그 작업 사본. |
 | 통과한다 | 명령이 끝의 코드 0으로 끝난다. |
 | 실패한다 | 명령이 0이 아닌 끝의 코드로 끝난다. |
 | 설치 명령의 줄 | 글자 `plugin install`이나 `marketplace add`가 있는 줄. |
@@ -58,7 +58,7 @@
 | AC-1.5 | MUST | `claude plugin validate --strict <플러그인의 폴더>`는 플러그인 2개에서 **반드시** 통과**해야 한다**. |
 | AC-1.6 | MUST | 플러그인 `tstack`은 **반드시** 스킬 2개(`t-mode`, `t-reflect`)와 agent 1개(`t-reviewer`)를 제공**해야 한다**. |
 | AC-1.7 | MUST | 플러그인 `explain-diff`는 **반드시** 스킬 1개(`explain-diff`)를 제공**해야 한다**. |
-| AC-1.8 | MUST | 사용자가 GitHub의 `tobyilee/tstack`을 마켓플레이스로 등록하면, `tstack@tstack`의 설치와 `explain-diff@tstack`의 설치는 **반드시** 성공**해야 한다**. |
+| AC-1.8 | MUST | 사용자가 GitHub의 `SJ-YB/tstack`을 마켓플레이스로 등록하면, `tstack@tstack`의 설치와 `explain-diff@tstack`의 설치는 **반드시** 성공**해야 한다**. |
 | AC-1.9 | MUST NOT | 플러그인 `tstack`의 매니페스트는 `dependencies`에 `explain-diff`를 **절대** 넣어**서는 안 된다**. |
 | AC-1.10 | MUST | 사용자가 저장소의 작업 사본의 경로를 마켓플레이스로 등록하면, 플러그인 2개의 설치는 **반드시** 성공**해야 한다**. |
 
@@ -78,7 +78,7 @@
 | AC-2.8 | MUST NOT | 플러그인의 파일의 설치 명령의 줄은 글자 `trealworld`를 **절대** 가져**서는 안 된다**. |
 | AC-2.9 | MUST | 플러그인 `explain-diff`의 eval 사례 3개는 **반드시** 플러그인의 폴더의 `evals/<사례의 이름>/`에 있어**야 한다**. |
 | AC-2.10 | MUST NOT | 가이드는 글자 `이 프로젝트`를 **절대** 가져**서는 안 된다**. |
-| AC-2.11 | MUST | 가이드와 플러그인 `tstack`의 `README.md`는 설치의 방법으로 각각 **반드시** 설치 명령 2개를 적어**야 한다**: `/plugin marketplace add tobyilee/tstack`, `/plugin install tstack@tstack`. |
+| AC-2.11 | MUST | 가이드와 플러그인 `tstack`의 `README.md`는 설치의 방법으로 각각 **반드시** 설치 명령 2개를 적어**야 한다**: `/plugin marketplace add SJ-YB/tstack`, `/plugin install tstack@tstack`. |
 | AC-2.12 | MUST | 가이드와 플러그인 `tstack`의 `README.md`는 로컬의 변경을 바로 적용하는 방법으로 각각 **반드시** `claude --plugin-dir`의 명령을 적어**야 한다**. |
 | AC-2.13 | MUST | 플러그인의 파일의 `--plugin-dir`의 명령의 줄은 **반드시** 경로 `plugins/<플러그인의 이름>`을 가져**야 한다**. |
 | AC-2.14 | MUST | 플러그인의 파일에 있는 출처 저장소의 URL은 **반드시** 고정 URL이어**야 한다**. |
@@ -156,7 +156,7 @@ AC-4.6의 이유: 틀의 주석 3줄이 디자인을 사용자의 발표 자료�
 설치 명령 3개는 아래와 같다. README는 명령마다 코드 블록 하나를 쓴다 (AC-6.7).
 
 ```text
-/plugin marketplace add tobyilee/tstack
+/plugin marketplace add SJ-YB/tstack
 /plugin install tstack@tstack
 /plugin install explain-diff@tstack
 ```

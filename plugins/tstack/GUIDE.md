@@ -31,7 +31,7 @@ AI가 하는 일은 여섯이다.
 
 | 방법 | 명령 | 언제 쓰는가 |
 |---|---|---|
-| 설치 | `/plugin marketplace add tobyilee/tstack` 뒤에 `/plugin install tstack@tstack` | 마켓플레이스를 등록하고 플러그인을 설치한다. 모든 프로젝트에서 쓴다. |
+| 설치 | `/plugin marketplace add SJ-YB/tstack` 뒤에 `/plugin install tstack@tstack` | 마켓플레이스를 등록하고 플러그인을 설치한다. 모든 프로젝트에서 쓴다. |
 | 로컬의 변경을 바로 적용하기 | `claude --plugin-dir ./plugins/tstack` | 저장소를 받은 폴더에서 플러그인의 파일을 고친 뒤에 쓴다. 설치하지 않는다. Claude Code가 폴더를 그 자리에서 읽는다. |
 
 - 설치한 뒤에 `/`의 메뉴에 `/tstack:t-mode`와 `/tstack:t-reflect`가 있는지 본다.

@@ -9,7 +9,7 @@ from pathlib import Path
 import support
 
 ROOT = support.ROOT
-COMMANDS = "/plugin marketplace add tobyilee/tstack\n/plugin install tstack@tstack\n/plugin install explain-diff@tstack\n"
+COMMANDS = "/plugin marketplace add SJ-YB/tstack\n/plugin install tstack@tstack\n/plugin install explain-diff@tstack\n"
 LOCAL = support.ROOT_LOCAL_COMMAND + "\n"
 
 
@@ -72,7 +72,7 @@ class RootReadme(unittest.TestCase):
             [
                 "AC-6.4: `## English`의 절에 설치 명령이 없다: /plugin install explain-diff@tstack",
                 "AC-6.4: `## English`의 절에 설치 명령이 없다: /plugin install tstack@tstack",
-                "AC-6.4: `## English`의 절에 설치 명령이 없다: /plugin marketplace add tobyilee/tstack",
+                "AC-6.4: `## English`의 절에 설치 명령이 없다: /plugin marketplace add SJ-YB/tstack",
             ],
             problems_of(only_korean),
             "AC-6.4: 한국어의 본문의 명령은 영어의 절의 명령으로 세지 않는다",
@@ -84,7 +84,7 @@ class RootReadme(unittest.TestCase):
             [
                 "AC-6.5: 한국어의 본문에 설치 명령이 없다: /plugin install explain-diff@tstack",
                 "AC-6.5: 한국어의 본문에 설치 명령이 없다: /plugin install tstack@tstack",
-                "AC-6.5: 한국어의 본문에 설치 명령이 없다: /plugin marketplace add tobyilee/tstack",
+                "AC-6.5: 한국어의 본문에 설치 명령이 없다: /plugin marketplace add SJ-YB/tstack",
                 "AC-6.6: 한국어의 본문에 명령이 없다: " + support.ROOT_LOCAL_COMMAND,
             ],
             problems_of(only_english),

@@ -424,7 +424,7 @@ def license_problems(root):
 
 SOURCE_REPOSITORY = "https://github.com/tobyilee/trealworld"
 SOURCE_COMMIT = "68fc5e24b76724b37dc9cc7e974121ea347c08ed"
-INSTALL_COMMANDS = ("/plugin marketplace add tobyilee/tstack", "/plugin install tstack@tstack")
+INSTALL_COMMANDS = ("/plugin marketplace add SJ-YB/tstack", "/plugin install tstack@tstack")
 PLUGIN_DIR_COMMAND = CLI_NAME + " --plugin-dir"
 INSTALL_DOCS = ("plugins/tstack/GUIDE.md", "plugins/tstack/README.md")
 MD_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")

@@ -11,7 +11,7 @@ import support
 
 ROOT = support.ROOT
 COMMIT = "68fc5e24b76724b37dc9cc7e974121ea347c08ed"
-ADD = "/plugin marketplace add tobyilee/tstack"
+ADD = "/plugin marketplace add SJ-YB/tstack"
 INSTALL = "/plugin install tstack@tstack"
 GOOD = "# 글\n\n%s\n%s\n\n`claude --plugin-dir ./plugins/tstack`\n" % (ADD, INSTALL)
 
@@ -102,7 +102,7 @@ class PluginText(unittest.TestCase):
                 "https://raw.githubusercontent.com/tobyilee/trealworld/%s/a.md\n"
                 "ssh://git@github.com/tobyilee/trealworld.git\n"
                 "https://github.com/tobyilee/trealworld/blob/%s/a.md\n"
-                "글의 안의 이름 tobyilee/trealworld와 https://github.com/tobyilee/tstack은 출처 저장소의 URL이 아니다.\n"
+                "글의 안의 이름 tobyilee/trealworld와 https://github.com/SJ-YB/tstack은 출처 저장소의 URL이 아니다.\n"
             ) % (COMMIT, COMMIT, COMMIT))
             found = support.text_problems(root)
         self.assertEqual(
@@ -184,7 +184,7 @@ class PluginText(unittest.TestCase):
             [
                 "AC-2.10: 가이드가 글자 `이 프로젝트`를 가진다: plugins/tstack/GUIDE.md:4",
                 "AC-2.11: 설치 명령이 없다: plugins/tstack/GUIDE.md (/plugin install tstack@tstack)",
-                "AC-2.11: 설치 명령이 없다: plugins/tstack/GUIDE.md (/plugin marketplace add tobyilee/tstack)",
+                "AC-2.11: 설치 명령이 없다: plugins/tstack/GUIDE.md (/plugin marketplace add SJ-YB/tstack)",
                 "AC-2.13: `--plugin-dir`의 명령의 줄에 경로 plugins/<플러그인의 이름>이 없다: plugins/tstack/GUIDE.md:5",
                 "AC-2.14: 출처 저장소의 URL이 고정 URL이 아니다: plugins/tstack/GUIDE.md:7 (https://github.com/tobyilee/trealworld/blob/main/like-pstack.md)",
                 "AC-2.14: 출처 저장소의 URL이 고정 URL이 아니다: plugins/tstack/GUIDE.md:8 (https://github.com/tobyilee/trealworld)",

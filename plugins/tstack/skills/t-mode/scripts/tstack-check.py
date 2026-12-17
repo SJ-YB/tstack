@@ -6,6 +6,8 @@
   journal   오늘의 일지가 이 변경과 함께 바뀌었는가
   slice     이 브랜치가 쓴 일지에서 세션의 슬라이스를 찾는다
             docs/journal이 다른 git 저장소에 있으면 일지의 `브랜치:` 줄에서 찾는다
+  workspace 일하는 자리가 맞는가: worktree인가, docs의 링크가 설정의 문서 저장소로 가는가
+            git의 설정 tstack.docsRepo가 없으면 늘 통과한다
   self      t-mode의 색인과 파일이 맞는가
 
 끝의 코드: 0은 통과, 1은 실패, 2는 검사할 수 없음(미확정).
@@ -331,6 +333,100 @@ def cmd_slice(args):
     return inconclusive("slice", f"이 브랜치의 일지의 슬라이스가 {len(slices)}개다 ({listed}). 사용자에게 슬라이스를 묻는다")
 
 
+# ------------------------------------------------------------ workspace
+
+SETTING = "tstack.docsRepo"
+DOC_FOLDERS = ("brainstorming", "spec", "domain", "adr", "plan", "journal", "review", "explain")
+
+
+def git_dir(flag, cwd="."):
+    """`--git-dir`이나 `--git-common-dir`의 실제 경로를 준다. git 저장소가 아니면 None이다."""
+    out = git("-C", str(cwd), "rev-parse", flag)
+    return os.path.realpath(os.path.join(str(cwd), out.stdout.rstrip("\n"))) if out.returncode == 0 else None
+
+
+def docs_setting():
+    """설정의 값과 쓸 수 없는 이유를 준다. 값이 없거나 비었으면 (None, None)이다 (ADR-0009 규칙 1)."""
+    out = git("config", "--type=path", "--get", SETTING)
+    if out.returncode not in (0, 1):
+        return None, out.stderr.strip()
+    value = out.stdout.rstrip("\n")
+    if not value:
+        return None, None
+    if not os.path.isabs(value):
+        return None, f"값이 `/`에서 시작하는 경로가 아니다: {value}"
+    top = git("-C", value, "rev-parse", "--show-toplevel") if os.path.isdir(value) else None
+    if top is None or top.returncode != 0 or not os.path.samefile(top.stdout.rstrip("\n"), value):
+        return None, f"값이 git 저장소의 뿌리가 아니다: {value}"
+    return value, None
+
+
+def link_problem(link, target):
+    """`docs/<폴더>`가 맞는 링크가 아닌 이유를 준다. 맞으면 None이다."""
+    if not os.path.lexists(link):
+        return "없다. `workspace --link`가 만든다"
+    if not os.path.islink(link):
+        kind = "진짜 폴더다" if os.path.isdir(link) else "파일이다"
+        return f"{kind}. 문서를 취합하거나 이 저장소에서 설정을 끈다"
+    if os.path.isdir(target) and os.path.isdir(link) and os.path.samefile(link, target):
+        return None
+    if os.path.realpath(link) == os.path.realpath(target):
+        return "문서 저장소에 그 폴더가 없다. `workspace --link`가 만든다"
+    return f"다른 곳으로 가는 링크다: {os.readlink(link)}. 사용자가 지운 뒤에 `workspace --link`를 돌린다"
+
+
+def make_links(top, store):
+    """없는 링크와 문서 저장소의 없는 폴더를 만든다. 있는 것은 바꾸지 않는다 (ADR-0009 규칙 5)."""
+    exclude = os.path.join(git_dir("--git-common-dir", top), "info", "exclude")
+    text = read(exclude) if os.path.exists(exclude) else ""
+    wanted = [line for f in DOC_FOLDERS for line in (f"/docs/{f}", f"!/docs/{f}/")]
+    missing = [line for line in wanted if line not in text.splitlines()]
+    if missing:
+        os.makedirs(os.path.dirname(exclude), exist_ok=True)
+        with open(exclude, "a", encoding="utf-8") as out:
+            out.write(("\n" if text and not text.endswith("\n") else "") + "\n".join(missing) + "\n")
+    os.makedirs(os.path.join(top, "docs"), exist_ok=True)
+    for folder in DOC_FOLDERS:
+        link, target = os.path.join(top, "docs", folder), os.path.join(store, folder)
+        absent = not os.path.lexists(link)
+        if not os.path.lexists(target) and (absent or os.path.realpath(link) == os.path.realpath(target)):
+            os.mkdir(target)
+        if absent:
+            os.symlink(target, link)
+
+
+def cmd_workspace(args):
+    store, why = docs_setting()
+    if why:
+        return inconclusive("workspace", f"git의 설정 {SETTING}를 쓸 수 없다. {why}")
+    if store is None or git_dir("--git-common-dir", store) == git_dir("--git-common-dir"):
+        return report("workspace", [], f"설정 {SETTING}가 꺼졌다. 문서는 이 저장소의 docs/에 있다")
+    top = git("rev-parse", "--show-toplevel")
+    if top.returncode != 0:
+        return inconclusive("workspace", "git 저장소의 작업 트리가 아니다")
+    top = top.stdout.rstrip("\n")
+    docs = os.path.join(top, "docs")
+    problems = []
+    if not args.docs_only and git_dir("--git-dir") == git_dir("--git-common-dir"):
+        problems.append("원래의 작업 트리다. 작업의 브랜치로 worktree를 만들고 그 안에서 일한다")
+    if os.path.islink(docs) or (os.path.lexists(docs) and not os.path.isdir(docs)):
+        problems.append("docs가 폴더가 아니다. 사용자가 치운 뒤에 `workspace --link`를 돌린다")
+    else:
+        if args.link:
+            try:
+                make_links(top, store)
+            except OSError as error:
+                problems.append(f"링크를 만들지 못했다: {error}")
+        for folder in DOC_FOLDERS:
+            link = os.path.join(docs, folder)
+            problem = link_problem(link, os.path.join(store, folder))
+            if not problem and args.link and git("-C", top, "check-ignore", "-q", f"docs/{folder}").returncode != 0:
+                problem = "git이 링크를 무시하지 않는다. 저장소의 .gitignore를 본다"
+            if problem:
+                problems.append(f"docs/{folder}: {problem}")
+    return report("workspace", problems, f"문서 저장소 {store}")
+
+
 # ----------------------------------------------------------------- self
 
 REF = re.compile(r"`((?:playbooks|principles|references|scripts)/[A-Za-z0-9_.\-]+)`")
@@ -402,6 +498,10 @@ def main():
     sl = sub.add_parser("slice")
     sl.add_argument("--docs", default="docs")
     sl.set_defaults(fn=cmd_slice)
+    w = sub.add_parser("workspace")
+    w.add_argument("--docs-only", action="store_true", help="링크만 본다. 코드를 바꾸지 않는 스텝에 쓴다")
+    w.add_argument("--link", action="store_true", help="없는 링크를 만든 뒤에 검사한다")
+    w.set_defaults(fn=cmd_workspace)
     s = sub.add_parser("self")
     s.set_defaults(fn=cmd_self)
     args = p.parse_args()

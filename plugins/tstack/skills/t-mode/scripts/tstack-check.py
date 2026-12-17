@@ -73,15 +73,18 @@ def docs_repo(docs):
 
 # ---------------------------------------------------------------- trace
 
-AC_ROW = re.compile(r"^\|\s*(AC-\d+\.\d+)\s*\|")
-R_ROW = re.compile(r"^\|\s*(R\d+)\s*\|")
+# ID의 모양은 둘이다. 옛 ID: AC-11.3, R4. 번호가 있는 ID: AC-06-11.3, R-06-4 (앞의 번호는 슬라이스의 번호다).
+AC_ROW = re.compile(r"^\|\s*(AC-(?:\d+-)?\d+\.\d+)\s*\|")
+R_ROW = re.compile(r"^\|\s*(R(?:-\d+-)?\d+)\s*\|")
 AC_RANGE = re.compile(r"AC-(\d+)\.(\d+)\s*[~∼-]\s*(?:AC-)?(?:\1\.)?(\d+)")
 R_RANGE = re.compile(r"\bR(\d+)\s*[~∼-]\s*R?(\d+)\b")
 AC_ONE = re.compile(r"AC-\d+\.\d+")
 R_ONE = re.compile(r"(?<![A-Za-z0-9])R\d+(?![0-9A-Za-z])")
-
+NUMBERED_ONE = re.compile(r"(?<![A-Za-z0-9])(?:AC-\d+-\d+\.\d+|R-\d+-\d+)(?![0-9A-Za-z])")
+NUMBERED_RANGE = re.compile(r"(?<![A-Za-z0-9])(AC-\d+-\d+\.|R-\d+-)(\d+)\s*[~∼]\s*(?:\1)?(\d+)(?![\d.-]*\d)")
 
 DOMAIN_LINK = re.compile(r"\]\((?:\.\./|\./)*domain/([^)#\s/]+\.md)(?:#[^)]*)?\)")
+ADR_LINK = re.compile(r"\]\((?:\.\./|\./)*adr/([^)#\s/]+\.md)(?:#[^)]*)?\)")
 
 
 def defined_ids(files, row):
@@ -95,18 +98,27 @@ def defined_ids(files, row):
 
 
 def ids_in_text(text):
-    found = set(AC_ONE.findall(text)) | set(R_ONE.findall(text))
+    found = set(AC_ONE.findall(text)) | set(R_ONE.findall(text)) | set(NUMBERED_ONE.findall(text))
     for major, a, b in AC_RANGE.findall(text):
         found |= {f"AC-{major}.{n}" for n in range(int(a), int(b) + 1)}
     for a, b in R_RANGE.findall(text):
         found |= {f"R{n}" for n in range(int(a), int(b) + 1)}
+    for head, a, b in NUMBERED_RANGE.findall(text):
+        found |= {f"{head}{n}" for n in range(int(a), int(b) + 1)}
     return found
 
 
 def test_token(id_):
+    if id_.count("-") == 2:
+        return re.sub(r"[-.]", "_", id_.lower()) + "_"
     if id_.startswith("AC-"):
         return "ac" + id_[3:].replace(".", "_") + "_"
     return id_.lower() + "_"
+
+
+def linked(files, link):
+    """문서들이 링크한 domain이나 ADR의 파일 이름을 준다."""
+    return {name for f in files for name in link.findall(read(f))}
 
 
 def cmd_trace(args):
@@ -119,8 +131,8 @@ def cmd_trace(args):
             return inconclusive("trace", f"슬라이스의 spec이 없다: {spec}")
         specs = [spec]
         plans = [p for p in all_plans if p.name == spec.name]
-        linked = {name for f in specs + plans for name in DOMAIN_LINK.findall(read(f))}
-        domains = [d for d in all_domains if d.name in linked]
+        mine = linked(specs + plans, DOMAIN_LINK)
+        domains = [d for d in all_domains if d.name in mine]
     acs, dup_ac = defined_ids(specs, AC_ROW)
     rules, dup_r = defined_ids(domains, R_ROW)
     ids = acs + rules
@@ -140,11 +152,12 @@ def cmd_trace(args):
 
     tested = "보지 않았다 (--no-tests)"
     if not args.no_tests:
-        tests = Path(args.tests)
-        if not tests.is_dir():
-            return inconclusive("trace", f"테스트의 폴더가 없다: {tests}. 문서만 보려면 --no-tests")
+        folders = [Path(t) for t in args.tests or ["src/test"]]
+        absent = [str(t) for t in folders if not t.is_dir()]
+        if absent:
+            return inconclusive("trace", f"테스트의 폴더가 없다: {', '.join(absent)}. 문서만 보려면 --no-tests")
         blob = "\n".join(
-            read(f).lower() for f in tests.rglob("*")
+            read(f).lower() for t in folders for f in t.rglob("*")
             if f.is_file() and f.suffix in TEXT_SUFFIXES
         )
         missing = [
@@ -184,8 +197,17 @@ def requirement_lines(text):
 
 def cmd_keywords(args):
     files = [Path(f) for f in args.files]
+    docs = Path(args.docs)
+    if args.slice and not files:
+        spec, plan = (docs / d / f"{args.slice}.md" for d in ("spec", "plan"))
+        if not spec.is_file():
+            return inconclusive("keywords", f"슬라이스의 spec이 없다: {spec}")
+        own = [f for f in (spec, plan) if f.is_file()]
+        files = [spec]
+        for sub, link in (("domain", DOMAIN_LINK), ("adr", ADR_LINK)):
+            names = linked(own, link)
+            files += [f for f in sorted((docs / sub).glob("*.md")) if f.name in names]
     if not files:
-        docs = Path(args.docs)
         for sub in ("spec", "domain", "adr"):
             files += sorted((docs / sub).glob("*.md"))
     if not files:
@@ -482,13 +504,14 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     t = sub.add_parser("trace")
     t.add_argument("--docs", default="docs")
-    t.add_argument("--tests", default="src/test")
+    t.add_argument("--tests", nargs="+", action="extend", help="테스트의 폴더. 여러 개를 준다. 주지 않으면 src/test다")
     t.add_argument("--no-tests", action="store_true")
     t.add_argument("--slice", help="이 슬라이스의 spec, plan, 링크한 domain만 본다. 예: 05-docs-repository")
     t.set_defaults(fn=cmd_trace)
     k = sub.add_parser("keywords")
     k.add_argument("files", nargs="*")
     k.add_argument("--docs", default="docs")
+    k.add_argument("--slice", help="이 슬라이스의 spec과 링크한 domain, ADR만 본다. 예: 05-docs-repository")
     k.set_defaults(fn=cmd_keywords)
     j = sub.add_parser("journal")
     j.add_argument("--docs", default="docs")

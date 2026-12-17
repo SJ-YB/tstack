@@ -27,7 +27,7 @@ WITHOUT_TICKET = "04-slice-number-rule"
 
 PROPOSE = "브레인스토밍을 쓰기 전에 사용자에게 식별자를 제안한다"
 WRITE_BRAINSTORMING = "`docs/brainstorming/<슬라이스의 식별자>.md`를 쓴다"
-NEXT_NUMBER = "작업 트리의 `docs/brainstorming/`의 파일 이름의 앞의 두 자리 중 가장 큰 수에 1을 더한 것이다"
+NEXT_NUMBER = "작업 트리의 `docs/brainstorming/`의 파일 이름의 앞의 번호 중 가장 큰 수에 1을 더한 것이다"
 
 
 def text(path):
@@ -114,7 +114,7 @@ class SkillText(unittest.TestCase):
         )
 
     def test_adr0007_3_number_is_the_largest_plus_one_or_01(self):
-        self.says("ADR-0007 규칙 3", KICKOFF, NEXT_NUMBER, "파일이 없으면 `01`이다")
+        self.says("ADR-0007 규칙 3", KICKOFF, NEXT_NUMBER, "파일이 없으면 `01`이다", "번호는 글자의 순서가 아니고 숫자로 비교한다")
 
     def test_adr0007_4_ticket_examples(self):
         self.says("ADR-0007 규칙 4", FORMAT, "`RECO-440` → `reco-440`", "`DATA_ENG-12` → `data-eng-12`")
@@ -176,6 +176,24 @@ class CheckSeesOnlyTheShape(unittest.TestCase):
                 )
                 code, out = check(repo, "journal", "--date", DAY, "--slice", slice_id)
                 self.assertEqual(0, code, "ADR-0007 규칙 1: journal이 --slice %s를 받아야 한다: %s" % (slice_id, out))
+
+    def test_ac64_6_number_after_99_is_read(self):
+        for slice_id in ("99-last", "100-next", "1000-reco-440-far", "12345-x"):
+            with self.subTest(slice_id), tempfile.TemporaryDirectory() as tmp:
+                repo = repo_with_journal(tmp, slice_id)
+                self.assertEqual((0, slice_id), check(repo, "slice"), "AC-64.6: slice가 %s를 찾아야 한다" % slice_id)
+                code, out = check(repo, "journal", "--date", DAY, "--slice", slice_id)
+                self.assertEqual(0, code, "AC-64.6: journal이 --slice %s를 받아야 한다: %s" % (slice_id, out))
+
+    def test_ac64_6_one_digit_padded_and_date_are_not_numbers(self):
+        for slice_id in ("3-short", "006-padded", "0100-padded", "2026-12-17", "2026-12-17-06-mine"):
+            with self.subTest(slice_id), tempfile.TemporaryDirectory() as tmp:
+                repo = repo_with_journal(tmp, slice_id)
+                self.assertEqual(2, check(repo, "slice")[0], "AC-64.6: %s는 식별자가 아니다" % slice_id)
+                self.assertEqual(
+                    2, check(repo, "journal", "--date", DAY, "--slice", slice_id)[0],
+                    "AC-64.6: journal이 %s를 미확정으로 끝내야 한다" % slice_id,
+                )
 
 
 RELEASE_040 = "tstack--v0.4.0"

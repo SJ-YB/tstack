@@ -16,7 +16,7 @@
 |---|---|---|
 | 1 | `tstack-check.py`에 `workspace`를 더한다. `tstack`의 `version`을 `0.6.0`으로 올린다. | AC-61.1 ~ AC-61.4, AC-62.1 ~ AC-62.5, AC-63.1 ~ AC-63.4. ADR-0009의 규칙 1 ~ 5. 앞의 테스트를 고치지 않고 통과한다. ADR-0004의 규칙 15의 테스트는 뺀다. "절대"의 테스트에는 결함을 넣어서 실패를 본다. |
 | 2 | `trace`의 `--tests`가 폴더를 여러 개 받게 한다. `trace`가 번호가 있는 ID를 읽게 한다. `keywords`에 `--slice`를 더한다. | AC-64.1 ~ AC-64.5. `--tests tests`의 결과가 바뀌지 않는다. |
-| 3 | 스킬의 글을 고친다: `references/workspace.md`를 더한다. 킥오프, 설계 문서, plan의 작업, 수정, 마무리의 playbook, `journal-format.md`, `doc-templates.md`, `SKILL.md`, `GUIDE.md`. Spec 05와 ADR-0008의 상태의 줄에 영향을 적는다. | AC-65.1 ~ AC-65.15. `self`와 `keywords`가 통과한다. 스크래치의 코드 저장소 2개에서 글의 순서대로 자리를 만들면 두 곳에서 `workspace`가 통과하고 `slice`가 같은 슬라이스를 출력한다. 사용자가 상태의 줄 2개를 확인한다. |
+| 3 | 스킬의 글을 고친다: `references/workspace.md`를 더한다. 킥오프, 설계 문서, plan의 작업, 수정, 마무리의 playbook, `journal-format.md`, `doc-templates.md`, `SKILL.md`, `GUIDE.md`. 슬라이스의 번호의 자릿수의 제한을 없앤다. Spec 05와 ADR-0008의 상태의 줄에 영향을 적는다. | AC-64.6, AC-65.1 ~ AC-65.15. `self`와 `keywords`가 통과한다. 스크래치의 코드 저장소 2개에서 글의 순서대로 자리를 만들면 두 곳에서 `workspace`가 통과하고 `slice`가 같은 슬라이스를 출력한다. 사용자가 상태의 줄 2개를 확인한다. |
 | 4 | 취합의 스크립트 `tstack-gather.py`를 더한다. | AC-66.1 ~ AC-66.8. ADR-0010의 규칙 1 ~ 6. 사용자의 실제의 문서의 사본에서 `plan`을 돌린다. 풀린 참조의 비율이 F27의 98%보다 낮지 않다. |
 | 5 | 취합의 playbook을 더하고 킥오프가 부르게 한다. | AC-66.9 ~ AC-66.11. `self`가 통과한다. 작업 4의 사본에 playbook의 순서대로 `apply`까지 한다. 풀린 참조에서 표본 50곳을 읽고 틀린 수를 일지에 적는다. |
 | 6 | `tstack` `0.6.0`을 릴리스한다. push의 앞에 사용자에게 다시 묻는다. | AC-67.1. ADR-0003의 릴리스의 순서. `trace --tests tests --slice 06-personal-docs`가 통과한다. 전체 테스트가 통과한다. |
@@ -35,6 +35,6 @@ ADR-0004의 규칙 15의 테스트는 작업 4가 끝날 때까지 실패한다.
 
 ## 끝의 조건
 
-- Spec 06의 수용 기준 45개에 모두 통과하는 테스트가 있다.
+- Spec 06의 수용 기준 46개에 모두 통과하는 테스트가 있다.
 - ADR-0009의 규칙 5개와 ADR-0010의 규칙 6개에 모두 통과하는 테스트가 있다.
 - 일지에 작업마다 기록이 있다.

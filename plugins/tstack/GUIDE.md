@@ -38,6 +38,45 @@ AI가 하는 일은 여섯이다.
 - tstack 저장소의 CI가 push마다 `claude plugin validate --strict`를 돌린다. `main`의 push의 뒤에는 GitHub에서 플러그인을 설치해 본다.
 - 검사 스크립트는 Python 3만 있으면 돈다. 다른 패키지는 필요하지 않다.
 
+### 여러 저장소의 문서를 한 곳에 모은다 (선택)
+
+설정이 없으면 문서는 프로젝트의 `docs/`에 있다. 한 작업이 저장소 여러 개를 바꾸거나, 개인의 문서를 팀의 저장소에 넣지 않으려면 설정을 켠다. 문서는 별도의 git 저장소(문서 저장소) 한 곳에 모인다.
+
+먼저 문서 저장소로 쓸 git 저장소를 만든다. tstack은 문서 저장소를 만들지 않는다. 값은 그 저장소의 뿌리의 경로다. 아래의 `~/my-docs`를 당신의 경로로 바꾼다.
+
+모든 프로젝트에서 켠다:
+
+```bash
+git config --global tstack.docsRepo ~/my-docs
+```
+
+한 저장소만 다른 문서 저장소를 쓴다. 그 저장소의 안에서 돌린다. 이 값이 전역의 값보다 먼저다:
+
+```bash
+git config tstack.docsRepo ~/team-docs
+```
+
+한 저장소만 끈다. 그 저장소의 안에서 돌린다:
+
+```bash
+git config tstack.docsRepo ""
+```
+
+모든 프로젝트에서 끈다. 한 저장소에만 적은 값은 남는다:
+
+```bash
+git config --global --unset tstack.docsRepo
+```
+
+켠 뒤에 달라지는 것:
+
+- 킥오프가 작업이 바꾸는 저장소마다 worktree를 만들고, `docs/<폴더>`를 문서 저장소로 가는 링크로 만든다. 저장소의 `git status`에는 링크가 나오지 않는다.
+- AI가 코드와 문서를 고치기 전에 `tstack-check.py workspace`를 돌린다. worktree가 아니거나 링크가 틀리면 멈추고 말한다.
+- 새 ID에 작업의 번호가 붙는다: `AC-06-11.3`, `R-06-4`. 여러 작업의 ID가 겹치지 않게 한다. 이미 있는 ID는 그대로다.
+- 저장소가 tstack의 폴더와 같은 이름의 폴더(예: 팀의 `docs/adr/`)를 이미 쓰면 검사가 실패한다. 그 저장소에서는 설정을 끈다.
+
+AI가 따르는 글은 [`workspace.md`](skills/t-mode/references/workspace.md)다.
+
 스킬의 이름:
 
 | 이름 | 부르는 방법 | 역할 |
@@ -187,14 +226,15 @@ AI는 묻기 전에 분류한다.
 
 ## 7. 검사 스크립트
 
-글로 쓴 규칙은 가장 약한 강제다. 그래서 다섯 가지를 스크립트로 옮겼다.
+글로 쓴 규칙은 가장 약한 강제다. 그래서 여섯 가지를 스크립트로 옮겼다.
 
 | 명령 | 검사하는 것 | 언제 도는가 |
 |---|---|---|
-| `trace` | spec과 domain의 ID가 plan에 모두 있는가. ID마다 이름에 `ac1_1_`, `r4_`가 있는 테스트가 있는가. | 설계 문서, plan의 작업, 대조, 현황 |
+| `trace` | spec과 domain의 ID가 plan에 모두 있는가. ID마다 이름에 `ac1_1_`, `r4_` (번호가 있는 ID는 `ac_06_1_1_`, `r_06_4_`)가 있는 테스트가 있는가. | 설계 문서, plan의 작업, 대조, 현황 |
 | `keywords` | 수준의 열과 문장의 키워드가 맞는가. 굵지 않은 "반드시". 허용이 아닌 "수 있다". | 설계 문서, 대조 |
 | `journal` | 바뀐 파일이 있는데 오늘의 세션의 슬라이스의 일지가 바뀌지 않았는가. `--slice`가 없으면 미확정이다. | 마무리 |
 | `slice` | 이 브랜치가 쓴 일지에서 세션의 슬라이스를 찾는다. 1개가 아니면 미확정이다. | 세션의 첫 스텝 |
+| `workspace` | 지금의 폴더가 worktree인가. `docs/<폴더>`가 설정의 문서 저장소로 가는가. 설정이 없으면 늘 통과한다. | 킥오프, 설계 문서, plan의 작업, 수정, 마무리 |
 | `self` | 라우터의 색인과 파일이 맞는가. playbook이 `**보고:**`로 끝나는가. | tstack을 고친 뒤 |
 
 직접 돌리는 방법. 아래의 명령은 tstack 저장소를 받은 폴더의 뿌리에서 돈다. 그 저장소의 `docs/`를 검사한다.
@@ -209,8 +249,8 @@ python3 plugins/tstack/skills/t-mode/scripts/tstack-check.py keywords
 
 다른 프로젝트에서는 그 프로젝트의 뿌리에서 같은 스크립트를 전체 경로로 돌린다. 세션의 안에서는 `t-mode`가 이 스크립트를 자기의 폴더에서 찾아서 돌린다.
 
-- `trace`에 `--slice <슬라이스>`를 주면 그 슬라이스의 spec, plan, 링크한 domain만 본다. 주지 않으면 모든 문서를 본다.
-- `trace`는 테스트의 폴더를 `src/test`에서 찾는다. 다른 폴더면 `--tests <폴더>`를 준다. 문서만 보려면 `--no-tests`를 준다.
+- `trace`에 `--slice <슬라이스>`를 주면 그 슬라이스의 spec, plan, 링크한 domain만 본다. 주지 않으면 모든 문서를 본다. `keywords`도 `--slice`를 받는다. 그 슬라이스의 spec과 링크한 domain, ADR만 본다.
+- `trace`는 테스트의 폴더를 `src/test`에서 찾는다. 다른 폴더면 `--tests <폴더>`를 준다. 폴더를 여러 개 주면 모두 본다 (`--tests ../app/tests ../api/tests`). 문서만 보려면 `--no-tests`를 준다.
 - 문서의 폴더가 `docs`가 아니면 `--docs <폴더>`를 준다.
 - `docs/<폴더>`를 다른 git 저장소로 가는 심볼릭 링크로 둬도 된다. `journal`과 `slice`가 그 저장소를 본다. 쓰는 방법은 `skills/t-mode/references/journal-format.md`의 "문서를 다른 저장소에 둘 때"에 있다.
 
@@ -304,7 +344,7 @@ python3 plugins/tstack/skills/t-mode/scripts/tstack-check.py keywords
 | # | pstack의 생각 | tstack에서 |
 |---|---|---|
 | 1 | 입구 하나 | `t-mode`. 사람은 목표만 말한다. |
-| 2 | 색인과 본문의 분리 | 라우터는 85줄이다. 본문은 파일 28개에 있다. `self`가 검사한다. |
+| 2 | 색인과 본문의 분리 | 라우터는 88줄이다. 본문은 파일 29개에 있다. `self`가 검사한다. |
 | 3 | todo에 그대로 복사 | 건너뛴 단계는 `skip: <이유>`로 남는다. |
 | 4 | 조건 → 행동 | 라우터의 "항상"과 원칙의 색인의 "언제". |
 | 5 | 검증을 구조에 넣기 | 모든 playbook의 1번 단계가 기준을 잡는다. |
@@ -356,8 +396,9 @@ skills/
                                        conformance, decisions, status, wrap-up, figure-it-out
     principles/                        12개
     references/                        journal-format, doc-style, doc-templates,
-                                       review-memo, report-template, project-rules
-    scripts/tstack-check.py            trace, keywords, journal, slice, self
+                                       review-memo, report-template, project-rules,
+                                       workspace
+    scripts/tstack-check.py            trace, keywords, journal, slice, self, workspace
   t-reflect/SKILL.md                   회고
 ```
 

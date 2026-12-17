@@ -1,6 +1,7 @@
 # ADR-0008. 다른 저장소의 문서를 알아내는 방법
 
 - 상태: 승인 (사용자가 결정, 2026-12-15, 일지 2026-12-15-05-docs-repository의 스텝 2). AI가 제안했다. 사용자가 묶어서 승인했다. 하나씩 보지는 않았다. 방향은 사용자가 결정했다 ([브레인스토밍 05](../brainstorming/05-docs-repository.md)의 D1).
+  - 수정 (2026-12-17, Plan 06의 작업 3): 규칙 1의 "설정을 받지 않는다"는 `journal`과 `slice`의 규칙이다. `workspace`는 설정 `tstack.docsRepo`를 읽는다 ([ADR-0009](0009-workspace-and-setting.md)의 규칙 1, 4). `journal`과 `slice`의 동작은 바뀌지 않는다. 문장은 AI가 썼다. 사용자가 확인했다 (2026-12-17, 일지 2026-12-17-06-personal-docs의 스텝 30).
 
 ## 이 문서를 읽는 법
 

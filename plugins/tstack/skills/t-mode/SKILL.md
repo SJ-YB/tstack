@@ -10,6 +10,7 @@ playbook, principle, reference, script는 이 파일의 옆에 있다 (이 스�
 ## 항상
 
 - 작업의 첫 메시지 → 목표, 푸는 문제, 이 스텝이 만들 가장 작은 산출물을 자기 말로 다시 말한다. 확인을 기다리지 않는다. 증거가 요청과 맞지 않으면 증거를 보여 주고 멈춘다.
+- 코드나 문서를 고치기 전 → `scripts/tstack-check.py workspace`. 코드를 고치지 않으면 `--docs-only`를 준다. 통과가 아니면 멈춘다. 킥오프는 자리를 만든다. `references/workspace.md`.
 - 변경의 전 → 끝의 조건을 통과나 실패가 나오는 문장으로 적는다. "더 좋게"는 조건이 아니다.
 - 요청 하나 → 스텝 하나. 스텝이 끝나면 멈춘다. `principles/user-drives-the-pace.md`.
 - 스텝의 끝 → **마무리**(`playbooks/wrap-up.md`). 일지는 스텝마다 쓴다. 커밋과 push만 한 스텝도 쓴다.
@@ -83,4 +84,5 @@ playbook, principle, reference, script는 이 파일의 옆에 있다 (이 스�
 - `keywords`: 문서의 RFC 2119 키워드가 규칙대로 쓰였는가.
 - `journal`: 오늘의 세션의 슬라이스의 일지가 이 변경과 함께 바뀌었는가. `--slice`를 준다.
 - `slice`: 이 브랜치가 쓴 일지에서 세션의 슬라이스를 찾는다.
+- `workspace`: 일하는 자리(worktree와 문서 저장소로 가는 링크)가 맞는가. 설정이 없으면 늘 통과한다.
 - `self`: 이 스킬의 색인과 파일이 맞는가.

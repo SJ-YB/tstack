@@ -252,6 +252,28 @@ class Plan(Gather):
         self.assertEqual(("suspicious", 2), (adr["status"], len(adr["others"])), "AC-66.3: 이 원천에도 있는 번호다")
         self.assertEqual(("suspicious", 1), (spec["status"], len(spec["others"])), "AC-66.3: 두 원천에 있는 번호다")
 
+    def test_ac66_3_name_that_is_not_a_source_makes_the_line_suspicious(self):
+        """원천이 아닌 저장소의 문서를 가리키는 글이다. 이 원천에도 같은 번호가 있다."""
+        self.two_sources()
+        self.write(self.ml, "spec/05-s.md", "# Spec 05\n\ntool 레포의 기록을 찾았다. spec 01의 용어, 그리고 긴 설명이 사이에 있고 또 있고 또 있고 또 있다. ADR-0001\ntool-check와 spec 01\nspec 01은 tool의 앞이다\n")
+        before = [r["status"] for r in self.refs("ml/spec/05-s.md", self.draft())[-4:]]
+        self.assertEqual(["resolved"] * 4, before, "이름을 주지 않으면 표시가 없다")
+        refs = self.refs("ml/spec/05-s.md", self.draft("--not-source", "tool"))[-4:]
+        self.assertEqual(["suspicious", "suspicious", "resolved", "resolved"], [r["status"] for r in refs], "AC-66.3: 원천이 아닌 이름의 뒤다")
+        self.assertIn("tool", refs[0]["why"], "AC-66.3: 이유에 그 이름이 있다")
+
+    def test_ac66_2_given_start_date_changes_the_order(self):
+        """문서의 머리에 다른 일의 날짜가 먼저 나오면 스크립트가 시작한 날짜를 틀린다."""
+        self.two_sources()
+        self.assertEqual("adr/0004-serve.md", self.names(self.draft())["api/adr/0001-serve.md"])
+        table = self.draft("--started", "api/adr/0001-serve.md=2026-12-09")
+        names = self.names(table)
+        self.assertEqual(("adr/0005-serve.md", "adr/0004-choose.md"), (names["api/adr/0001-serve.md"], names["ml/adr/0001-choose.md"]), "AC-66.2")
+        for bad in ("api/adr/0009-none.md=2026-12-09", "api/adr/0001-serve.md=어제", "api/adr/0001-serve.md"):
+            code, out = self.run_gather("plan", "--to", self.store, "--from", "api=%s" % self.api, "--out", self.table_path, "--started", bad)
+            self.assertEqual(UNDECIDED, code, "AC-66.2: %s: %s" % (bad, out))
+            self.assertIn("--started", out)
+
     def test_ac66_3_source_and_number_point_to_the_brainstorming(self):
         self.two_sources()
         self.write(self.api, "spec/05-s.md", "# Spec 05\n\nml 01의 Q5\n")
@@ -325,6 +347,8 @@ class References(Gather):
             ("슬라이스의 식별자", "`05-s`의 일지 2026-12-02-05-s의 스텝 3", "`10-s`의 일지 2026-12-02-10-s의 스텝 3"),
             ("줄여 쓴 경로", "`docs/adr/0001`–`0003`, `docs/adr/0001~0003-…`, `docs/spec/05-…`", "`docs/adr/0021`–`0023`, `docs/adr/0021~0023-…`, `docs/spec/10-…`"),
             ("원천의 이름과 번호", "ML 05의 Q5, ml 레포 05", "ML 10의 Q5, ml 레포 10"),
+            ("슬라이스의 번호", "05의 D7, 슬라이스 05 스텝 33, slice `05` 사본", "10의 D7, 슬라이스 10 스텝 33, slice `10` 사본"),
+            ("두 자리의 ADR", "ADR 02 승인, ADR-03", "ADR 0022 승인, ADR-0023"),
             ("옛 일지의 파일", "`docs/journal/2026-12-01.md`와 `2026-12-01.md`", "`docs/journal/2026-12-01-ml.md`와 `2026-12-01-ml.md`"),
             ("옛 일지", "일지 2026-12-01의 스텝 4, [2026-12-01](../journal/2026-12-01.md)", "일지 2026-12-01-ml의 스텝 4, [2026-12-01-ml](../journal/2026-12-01-ml.md)"),
         )
@@ -336,9 +360,12 @@ class References(Gather):
     def test_ac66_5_what_is_not_a_reference_stays(self):
         lines = [
             "# 글", "브레인스토밍 6절, 브레인스토밍 1 절, TechSpec 10절", "spec 12개와 plan 10건, 브레인스토밍 05행", "test_adr0001_x", "AC-1.2, R1, D5",
-            "https://example.com/blob/main/docs/adr/0001-m1.md", "`3.13-alpine3.23`", "2026-12-01에 시작했다", "ADR-00012", "포트 0001", "ML 05.3 버전, ml 05개", "ADR-003은 사내 위키의 것", "ADR의 `0001-01-01`부터, `0001-two-names`",
+            "https://example.com/blob/main/docs/adr/0001-m1.md", "`3.13-alpine3.23`", "2026-12-01에 시작했다", "ADR-00012", "포트 0001", "ML 05.3 버전, ml 05개", "ADR-003은 사내 위키의 것", "ADR의 `0001-01-01`부터, `0001-two-names`", "05 판매중, 스텝 05의 D3, 슬라이스 05개, 12-05의 D1", "ADR 02건",
         ]
         self.assertEqual(lines, self.moved("\n".join(lines) + "\n").splitlines(), "AC-66.5: 참조가 아닌 글을 바꿨다")
+
+    def test_ac66_5_title_that_is_only_the_number(self):
+        self.assertEqual("# 10. 글\n", self.moved("# 05. 글\n", "brainstorming/05-s.md"), "AC-66.5: 번호뿐인 제목")
 
     def test_ac66_5_name_or_alias_before_the_reference_finds_the_other_source(self):
         body = "# Spec 05\n\napi의 ADR-0007과 서빙 레포의 ADR-0007\n"

@@ -32,7 +32,7 @@ SINGLE = ("domain", "adr")  # 슬라이스의 번호를 따르지 않는 문서
 DATE = r"20\d\d-[01]\d-[0-3]\d"
 NUMBERED = re.compile(r"^(\d{2,})-(.+)$")
 DATED = re.compile(r"^(" + DATE + r")(?:-(\d{2,}-.+))?$")
-OWN = "같은 원천의 번호"
+OWN, TITLE, LABEL = "같은 원천의 번호", "문서의 제목", "링크의 대상"
 RESOLVED, SUSPICIOUS, UNRESOLVED, KEEP = "resolved", "suspicious", "unresolved", "keep"
 
 
@@ -184,11 +184,11 @@ def used_numbers(store):
     return used
 
 
-def name_files(docs, slices, store):
+def name_files(docs, slices, store, given):
     """새 이름을 정한다. 번호는 문서 저장소의 가장 큰 번호의 다음부터, 시작한 날짜의 순서다 (AC-66.2)."""
     used = used_numbers(store)
     late = "9999"
-    started = {d.key: d.started() for d in docs}
+    started = {d.key: given.get(d.key) or d.started() for d in docs}
     place = {d.key: i for i, d in enumerate(docs)}
     nexts = {k: max(v, default=0) + 1 for k, v in used.items()}
 
@@ -238,13 +238,19 @@ URL = re.compile(r"[a-z][a-z0-9+.-]*://[^\s)>\"`]+", re.I)
 CODE = re.compile(r"`[^`]*`")
 PATH_REF = re.compile(r"(?<![A-Za-z0-9_-])(?P<word>" + "|".join(f for f in FOLDERS if f != "journal") + r")/(?P<first>\d{2,4})(?![A-Za-z0-9_])(?!-[A-Za-z0-9])")
 BARE_ADR = re.compile(r"(?<![A-Za-z0-9_.:#/-])0\d{3}(?![A-Za-z0-9_:/])(?!-[A-Za-z0-9])(?!\.\d)")
+SHORT_ADR = re.compile(r"(?<![A-Za-z0-9_가-힣-])ADR[- ](?P<n>\d{2})(?![\d.])" + UNIT)
+SLICE_REF = re.compile(
+    r"(?:(?<![가-힣])슬라이스|(?<![A-Za-z0-9_-])slice) ?`?(?P<a>\d{2,3})(?![\d.-])" + UNIT  # `슬라이스 01`
+    + r"|(?<!스텝 )(?<!작업 )(?<!목표 )(?<![A-Za-z0-9_.:#/~-])(?P<b>\d{2,3})(?=의? [A-Z]\d)", re.I  # `01의 D7`
+)
+BARE_TITLE = re.compile(r"# (\d{2,3})\. ")
 JOURNAL_DAY = re.compile(r"(?:일지\s*`?(?P<a>" + DATE + r")(?!-?[A-Za-z0-9_]))|(?:(?<![\w-])(?P<b>" + DATE + r")(?=의? 스텝))|(?:(?<![A-Za-z0-9_-])(?P<c>" + DATE + r")(?=\.md))")
 
 
 class Finder:
     """문서의 글에서 참조를 찾고 대상을 푼다. ADR-0010의 "참조를 푸는 순서"를 따른다."""
 
-    def __init__(self, docs, started, aliases):
+    def __init__(self, docs, started, aliases, strangers=()):
         self.docs, self.started = docs, started
         self.by_key = {d.key: d for d in docs}
         self.by_path = {os.path.realpath(d.path): d for d in docs}
@@ -255,6 +261,7 @@ class Finder:
                 self.names.setdefault(d.plain, []).append(d)
             elif d.day:
                 self.days[d.source, d.day] = d
+        self.strangers = [(w, re.compile(r"(?<![A-Za-z0-9_-])" + re.escape(w) + r"(?![A-Za-z0-9_-])", re.I)) for w in strangers]
         self.words = []  # (원천, 이름이나 별칭의 정규식)
         for source, names in aliases.items():
             for name in names:
@@ -384,7 +391,10 @@ class Finder:
                 titled = True
                 m = ADR_REF.match(line, 2) or DOC_REF.match(line, 2)
                 if m and kind_of(m) == doc.kind and int(m.group("first")) == doc.number:
-                    add(*m.span("first"), "number", doc, RESOLVED, "문서의 제목")
+                    add(*m.span("first"), "number", doc, RESOLVED, TITLE)
+                m = BARE_TITLE.match(line)
+                if m and doc.kind == "brainstorming" and int(m.group(1)) == doc.number:
+                    add(*m.span(1), "number", doc, RESOLVED, TITLE)
             for m in self.stem.finditer(line) if self.stem else ():
                 add(*m.span("stem"), "name", *self.solve_name(doc, m.group("stem"), (m.group("folder") or "").rstrip("/"), bool(m.group("day"))))
             for rx in (ADR_REF, DOC_REF):
@@ -396,13 +406,13 @@ class Finder:
                 add(*m.span("first"), "number", *self.solve(doc, m.group("word"), int(m.group("first")), line, *m.span()))
             for source, rx in self.short:
                 for m in rx.finditer(line):
-                    found = [d for (s, _, n), ds in self.numbers.items() if (s, n) == (source, int(m.group("n"))) for d in ds if d.slice]
-                    slices = {}
-                    for d in sorted(found, key=lambda d: d.kind != "brainstorming"):
-                        slices.setdefault(id(d.slice), d)
-                    if slices:
-                        ends = list(slices.values())
-                        add(*m.span("n"), "number", ends[0], SUSPICIOUS, "종류가 없는 번호. 슬라이스의 번호로 읽었다", ends[1:])
+                    self.slice_at(source, int(m.group("n")), *m.span("n"), add)
+            for m in SLICE_REF.finditer(line):
+                self.slice_at(doc.source, int(m.group(m.lastgroup)), *m.span(m.lastgroup), add)
+            for m in SHORT_ADR.finditer(line):
+                target, _, why, others = self.solve(doc, "adr", int(m.group("n")), line, *m.span())
+                if target:
+                    add(*m.span("n"), "number", target, SUSPICIOUS, "두 자리로 쓴 ADR의 번호. " + why, others)
             if re.search(r"\bADR\b|\badr/", line):
                 for m in BARE_ADR.finditer(line):
                     if free(*m.span()):
@@ -418,7 +428,22 @@ class Finder:
                     there = [d.key for s in away for d in self.numbers.get((s, number.kind, number.number), [])]
                     if there:
                         ref.update(status=SUSPICIOUS, why=f"{OWN}. 같은 줄의 다른 참조가 다른 원천일 수 있다: {', '.join(away)}", others=there)
+            for word, rx in self.strangers:
+                at = rx.search(line)
+                for ref in here if at else ():
+                    if ref["form"] != "link" and ref["status"] == RESOLVED and ref["why"] not in (TITLE, LABEL) and ref["col"] > at.end():
+                        ref.update(status=SUSPICIOUS, why=f"{ref['why']}. 앞에 원천이 아닌 이름이 있다: {word}")
         return refs, outside
+
+    def slice_at(self, source, number, a, b, add):
+        """종류의 낱말이 없는 번호를 슬라이스의 번호로 읽는다. 대상은 브레인스토밍이 먼저다."""
+        found = [d for (s, _, n), ds in self.numbers.items() if (s, n) == (source, number) for d in ds if d.slice]
+        slices = {}
+        for d in sorted(found, key=lambda d: d.kind != "brainstorming"):
+            slices.setdefault(id(d.slice), d)
+        if slices:
+            ends = list(slices.values())
+            add(a, b, "number", ends[0], SUSPICIOUS, "종류가 없는 번호. 슬라이스의 번호로 읽었다", ends[1:])
 
     @staticmethod
     def label(line, start, end, target, add):
@@ -431,10 +456,10 @@ class Finder:
                     continue
                 word = KINDS.get((m.group("word") or "").lower())
                 if (word or "").lower() == target.kind or text.strip() == m.group("n"):
-                    add(start + m.start("n"), start + m.end("n"), "number", target, RESOLVED, "링크의 대상")
+                    add(start + m.start("n"), start + m.end("n"), "number", target, RESOLVED, LABEL)
         elif target.day:
             for m in re.finditer(r"(?<![\w-])" + target.day + r"(?![\w-])", text):
-                add(start + m.start(), start + m.end(), "name", target, RESOLVED, "링크의 대상")
+                add(start + m.start(), start + m.end(), "name", target, RESOLVED, LABEL)
 
     def numbers_at(self, doc, line, m, add):
         """낱말과 번호, 그리고 이어 적은 번호를 더한다."""
@@ -527,9 +552,15 @@ def cmd_plan(args):
         docs += mine
         kept = sum(git(d.path.parent, "ls-files", "--error-unmatch", "--", d.path.name).returncode == 0 for d in mine)
         sources[name] = {"path": os.path.realpath(root), "aliases": aliases[name], "files": len(mine), "in_git": kept}
-    started = name_files(docs, slices, store)
+    given = {}
+    for value in args.started or []:
+        key, _, day = value.rpartition("=")
+        if key not in {d.key for d in docs} or not re.fullmatch(DATE, day):
+            raise Stop(INCONCLUSIVE, f"--started의 모양은 <원천의 이름>/<폴더>/<파일>=YYYY-MM-DD이다. 원천에 있는 문서여야 한다: {value}")
+        given[key] = day
+    started = name_files(docs, slices, store, given)
 
-    finder = Finder(docs, started, aliases)
+    finder = Finder(docs, started, aliases, args.strangers or [])
     refs, outside = [], []
     for doc in docs:
         found, out_links = finder.scan(doc)
@@ -735,6 +766,8 @@ def main():
     d.add_argument("--to", required=True, help="문서 저장소의 뿌리")
     d.add_argument("--from", dest="sources", action="append", required=True, metavar="이름=폴더", help="원천. 안에 tstack의 폴더가 있는 폴더다. 여러 번 준다")
     d.add_argument("--alias", dest="aliases", action="append", metavar="이름=별칭", help="글에서 그 원천을 부르는 말. 여러 번 준다")
+    d.add_argument("--not-source", dest="strangers", action="append", metavar="말", help="원천이 아닌 저장소나 도구를 부르는 말. 뒤의 번호를 의심스럽다고 표시한다. 여러 번 준다")
+    d.add_argument("--started", action="append", metavar="원천/경로=날짜", help="문서의 시작한 날짜를 정한다. 여러 번 준다")
     d.add_argument("--out", required=True, help="이관표의 파일. 문서 저장소와 원천의 밖이다")
     d.set_defaults(fn=cmd_plan)
     a = sub.add_parser("apply")

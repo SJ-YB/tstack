@@ -42,7 +42,9 @@ class GatherText(Gather, unittest.TestCase):
         self.says("AC-66.9", PLAYBOOK, "승인의 뒤에 이관표를 고쳤으면 다시 승인을 받는다")
 
     def test_ac66_9_sources_outside_git_are_told_first(self):
-        self.in_order("AC-66.9", PLAYBOOK, "git에 없는 문서가 있으면 먼저 사용자에게 알린다", "`scripts/tstack-gather.py apply ")
+        self.in_order(
+            "AC-66.9", PLAYBOOK, "git에 없는 문서가 있으면 먼저 사용자에게 알린다", "`scripts/tstack-gather.py plan ", "`scripts/tstack-gather.py apply ",
+        )
         self.two_sources()
         self.draft()
         self.assertIn("git에 없는 문서", self.out, "AC-66.9: 글이 말하는 출력이 스크립트에 있어야 한다")
@@ -83,6 +85,16 @@ class GatherText(Gather, unittest.TestCase):
         table = self.draft("--alias", "api=DAG")
         self.assertEqual("suspicious", self.refs("ml/spec/05-s.md", table)[-1]["status"], "AC-66.9: 별칭을 주면 의심스러운 참조가 된다")
 
+    def test_ac66_9_originals_are_moved_only_after_the_commit(self):
+        """git에 없는 원본을 커밋의 앞에 치우면 사본이 하나도 남지 않는 경우가 있다."""
+        self.in_order("AC-66.9", PLAYBOOK, "`scripts/tstack-gather.py apply ", "문서 저장소를 커밋하기 전에는 원본을 치우지 않는다", "사용자가 맡긴 때에만 AI가 옮긴다")
+
+    def test_ac66_9_options_of_the_script_are_in_the_playbook(self):
+        """글에 적은 선택지가 스크립트에 있다."""
+        self.says("AC-66.9", PLAYBOOK, "`--not-source <말>`", "`--started <원천의 이름>/<폴더>/<파일>=<날짜>`", "번호를 정한 기록")
+        self.two_sources()
+        self.draft("--not-source", "tool", "--started", "ml/adr/0001-choose.md=2026-12-05")
+
     def test_ac66_9_originals_stay_and_the_user_decides(self):
         self.says("AC-66.9", PLAYBOOK, "원본을 지우지 않는다", "원본이 남아 있는 동안 그 코드 저장소에서 `workspace`가 실패한다")
 
@@ -97,6 +109,8 @@ class GatherText(Gather, unittest.TestCase):
             "AC-66.11", KICKOFF, "`scripts/tstack-check.py workspace --docs-only`", "**취합**(`gather.md`)을 제안한다",
             "`docs/brainstorming/<슬라이스의 식별자>.md`를 쓴다",
         )
+        self.says("AC-66.11", KICKOFF, "하지 않으면 그 저장소에서 설정을 끄거나 멈춘다", "그 저장소의 문서의 수와 git에 없는 문서의 수를 함께 말한다")
+        self.says("AC-66.11", PLAYBOOK, "지금의 작업이 바꾸지 않는 코드 저장소도 찾는다")
         self.says("AC-66.11", KICKOFF, "\"%s\"" % REAL, "\"%s\"" % ELSEWHERE, "할지는 사용자가 정한다")
         self.says("AC-66.11", PLACE, "그 코드 저장소에서도 취합(`playbooks/gather.md`)을 제안한다", "취합(`playbooks/gather.md`)")
 

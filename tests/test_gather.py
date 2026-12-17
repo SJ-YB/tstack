@@ -232,6 +232,32 @@ class Plan(Gather):
         self.assertEqual(("api/plan/02-abc-8-x.md", "resolved"), (other["target"], other["status"]), "AC-66.3: 같은 티켓으로 풀린다")
         self.assertEqual(["suspicious", "resolved"], [listed["status"], alone["status"]], "AC-66.3: 같은 줄의 다른 참조가 다른 원천이면 의심스럽다")
 
+    def test_ac66_3_far_end_of_a_list_is_suspicious_like_its_head(self):
+        """원천의 이름은 목록의 앞에 한 번만 나온다. 뒤의 번호는 이름에서 멀다."""
+        self.two_sources()
+        self.write(self.ml, "spec/05-s.md", "# Spec 05\n\napi의 ADR-0001과 길게 적은 설명이 사이에 있다. 이 설명은 원천의 이름에서 번호를 멀리 떨어지게 하려고 적은 글이다. spec 01\n")
+        head, tail = self.refs("ml/spec/05-s.md", self.draft())[-2:]
+        self.assertEqual(["suspicious", "suspicious"], [head["status"], tail["status"]], "AC-66.3: 목록의 뒤도 의심스럽다")
+        self.assertEqual(["api/spec/01-abc-7-serve.md"], tail["others"], "AC-66.3: 다른 후보를 보여 준다")
+
+    def test_ac66_3_one_word_for_many_sources_is_never_certain(self):
+        """`그쪽`처럼 여러 원천을 부르는 말이다. 같은 별칭을 원천마다 준다."""
+        self.two_sources()
+        web = self.tmp / "web"
+        self.write(web, "adr/0001-web.md", "# ADR-0001\n")
+        self.write(web, "spec/05-s.md", "# Spec 05\n\n그쪽 domain 01과 그쪽 ADR-0001\n그쪽 spec 01\n")
+        table = self.draft("--from", "web=%s" % web, "--alias", "ml=그쪽", "--alias", "api=그쪽", "--alias", "web=그쪽")
+        domain, adr, spec = self.refs("web/spec/05-s.md", table)[-3:]
+        self.assertEqual(("ml/domain/01-words.md", "resolved"), (domain["target"], domain["status"]), "AC-66.3: 후보가 하나다")
+        self.assertEqual(("suspicious", 2), (adr["status"], len(adr["others"])), "AC-66.3: 이 원천에도 있는 번호다")
+        self.assertEqual(("suspicious", 1), (spec["status"], len(spec["others"])), "AC-66.3: 두 원천에 있는 번호다")
+
+    def test_ac66_3_source_and_number_point_to_the_brainstorming(self):
+        self.two_sources()
+        self.write(self.api, "spec/05-s.md", "# Spec 05\n\nml 01의 Q5\n")
+        ref = self.refs("api/spec/05-s.md", self.draft())[-1]
+        self.assertEqual("ml/brainstorming/01-abc-7-deploy.md", ref["target"], "AC-66.3: 슬라이스를 가리키면 대상은 브레인스토밍이다")
+
     def test_ac66_3_range_that_is_no_longer_continuous_is_suspicious(self):
         for n, day in (("0001", "01"), ("0002", "03")):
             self.write(self.ml, "adr/%s-m.md" % n, "# ADR-%s\n\n- 상태: 2026-12-%s\n" % (n, day))

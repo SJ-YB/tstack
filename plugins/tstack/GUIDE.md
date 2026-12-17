@@ -8,7 +8,7 @@
 
 ## 0. 30초 요약
 
-tstack은 **라우터 1개 + playbook 10개 + principle 12개 + 검사 스크립트 1개 + 회고 스킬 1개 + 리뷰어 agent 1개**다.
+tstack은 **라우터 1개 + playbook 11개 + principle 12개 + 검사 스크립트 1개 + 취합 스크립트 1개 + 회고 스킬 1개 + 리뷰어 agent 1개**다.
 
 당신이 하는 일은 셋이다.
 
@@ -75,6 +75,8 @@ git config --global --unset tstack.docsRepo
 - 새 ID에 작업의 번호가 붙는다: `AC-06-11.3`, `R-06-4`. 여러 작업의 ID가 겹치지 않게 한다. 이미 있는 ID는 그대로다.
 - 저장소가 tstack의 폴더와 같은 이름의 폴더(예: 팀의 `docs/adr/`)를 이미 쓰면 검사가 실패한다. 그 저장소에서는 설정을 끈다.
 
+이미 저장소마다 문서가 있으면 "나뉜 문서를 모아"라고 말한다. 킥오프도 그런 폴더를 찾으면 제안한다. AI가 새 이름의 표를 보여 주고, 당신이 승인한 뒤에 사본을 문서 저장소에 쓴다. 원본은 그대로 남는다. 새 킥오프의 앞에 원본을 치운다. 원본이 남아 있으면 그 저장소에서 `workspace`가 실패한다. 순서는 [`gather.md`](skills/t-mode/playbooks/gather.md)에 있다.
+
 AI가 따르는 글은 [`workspace.md`](skills/t-mode/references/workspace.md)다.
 
 스킬의 이름:
@@ -138,6 +140,7 @@ prompt에는 아래의 5가지만 넣는다. 절차와 스킬의 이름은 넣�
 | "문서를 기준으로 코드를 검증한다" | 대조 | 넷으로 나눈 표, 더한 테스트 |
 | "AI의 제안을 승인한다", "확인이 필요한 것은?" | 결정의 확인 | 결정의 표, 승인의 기록 |
 | "남은 작업은?" | 현황 | 네 목록 |
+| "나뉜 문서를 모아", "취합" | 취합 | 이관표, 참조의 수, 남아 있는 원본의 위치 |
 | `cm`, `cmp`, "커밋" | 마무리 | 커밋마다 내용 한 줄, 넣지 않은 파일 |
 | 위에 없는 요청 | 직접 설계 | 설계한 단계와 판정 |
 
@@ -344,7 +347,7 @@ python3 plugins/tstack/skills/t-mode/scripts/tstack-check.py keywords
 | # | pstack의 생각 | tstack에서 |
 |---|---|---|
 | 1 | 입구 하나 | `t-mode`. 사람은 목표만 말한다. |
-| 2 | 색인과 본문의 분리 | 라우터는 88줄이다. 본문은 파일 29개에 있다. `self`가 검사한다. |
+| 2 | 색인과 본문의 분리 | 라우터는 89줄이다. 본문은 파일 30개에 있다. `self`가 검사한다. |
 | 3 | todo에 그대로 복사 | 건너뛴 단계는 `skip: <이유>`로 남는다. |
 | 4 | 조건 → 행동 | 라우터의 "항상"과 원칙의 색인의 "언제". |
 | 5 | 검증을 구조에 넣기 | 모든 playbook의 1번 단계가 기준을 잡는다. |
@@ -392,13 +395,15 @@ agents/t-reviewer.md                   독립 리뷰어
 skills/
   t-mode/
     SKILL.md                           라우터: 색인만
-    playbooks/                         10개: kickoff, design-docs, plan-task, review, fix,
-                                       conformance, decisions, status, wrap-up, figure-it-out
+    playbooks/                         11개: kickoff, design-docs, plan-task, review, fix,
+                                       conformance, decisions, status, gather, wrap-up,
+                                       figure-it-out
     principles/                        12개
     references/                        journal-format, doc-style, doc-templates,
                                        review-memo, report-template, project-rules,
                                        workspace
     scripts/tstack-check.py            trace, keywords, journal, slice, self, workspace
+    scripts/tstack-gather.py           plan, apply
   t-reflect/SKILL.md                   회고
 ```
 

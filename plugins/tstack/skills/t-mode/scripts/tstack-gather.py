@@ -259,6 +259,8 @@ class Finder:
         for source, names in aliases.items():
             for name in names:
                 self.words.append((source, re.compile(r"(?<![A-Za-z0-9_-])" + re.escape(name) + r"(?![A-Za-z0-9_-])", re.I)))
+        counted = [w.pattern for _, w in self.words]
+        self.vague = [w for _, w in self.words if counted.count(w.pattern) > 1]  # `그쪽`처럼 여러 원천을 부르는 말
         self.short = [  # `ML 05`처럼 원천의 이름과 번호만 쓴 참조
             (source, re.compile(word.pattern + r"(?: ?레포)?(?:의)? (?P<n>\d{2,3})(?![\d])(?!-\d|[.:]\d)" + UNIT, re.I)) for source, word in self.words
         ]
@@ -305,7 +307,10 @@ class Finder:
         for source in front:
             there = self.numbers.get((source, kind, number), [])
             if len(there) == 1:
-                return there[0], SUSPICIOUS if own else RESOLVED, f"앞에 적힌 원천: {source}", own
+                rest = list(own)
+                if any(w.search(line[max(0, start - 60):start]) for w in self.vague):
+                    rest += [d for s in front if s != source for d in self.numbers.get((s, kind, number), [])]
+                return there[0], SUSPICIOUS if rest else RESOLVED, f"앞에 적힌 원천: {source}", rest
         many = own or [d for (_, k, n), ds in self.numbers.items() if (k, n) == (kind, number) for d in ds]
         links = self.linked.get(id(doc.slice or doc), set())
         tickets = set(doc.slice.tickets) if doc.slice else set()
@@ -391,9 +396,12 @@ class Finder:
                 add(*m.span("first"), "number", *self.solve(doc, m.group("word"), int(m.group("first")), line, *m.span()))
             for source, rx in self.short:
                 for m in rx.finditer(line):
-                    slices = {id(d.slice): d for (s, _, n), ds in self.numbers.items() if (s, n) == (source, int(m.group("n"))) for d in ds if d.slice}
+                    found = [d for (s, _, n), ds in self.numbers.items() if (s, n) == (source, int(m.group("n"))) for d in ds if d.slice]
+                    slices = {}
+                    for d in sorted(found, key=lambda d: d.kind != "brainstorming"):
+                        slices.setdefault(id(d.slice), d)
                     if slices:
-                        ends = sorted(slices.values(), key=lambda d: d.kind != "brainstorming")
+                        ends = list(slices.values())
                         add(*m.span("n"), "number", ends[0], SUSPICIOUS, "종류가 없는 번호. 슬라이스의 번호로 읽었다", ends[1:])
             if re.search(r"\bADR\b|\badr/", line):
                 for m in BARE_ADR.finditer(line):
@@ -402,13 +410,14 @@ class Finder:
                         if target:
                             add(*m.span(), "number", target, SUSPICIOUS, "낱말이 없는 번호. " + why, others)
             here = refs[begin:]
-            away = sorted({r["target"].split("/", 1)[0] for r in here if r["target"]} - {doc.source})
+            near = [r["target"] for r in here if r["target"]] + [o for r in here if r["status"] == SUSPICIOUS for o in r["others"]]
+            away = sorted({key.split("/", 1)[0] for key in near} - {doc.source})
             for ref in here if away else ():
                 if ref["why"] == OWN:  # 다른 원천의 문서를 나열한 줄일 수 있다
                     number = self.by_key[ref["target"]]
                     there = [d.key for s in away for d in self.numbers.get((s, number.kind, number.number), [])]
                     if there:
-                        ref.update(status=SUSPICIOUS, why=f"{OWN}. 같은 줄의 다른 참조가 다른 원천이다: {', '.join(away)}", others=there)
+                        ref.update(status=SUSPICIOUS, why=f"{OWN}. 같은 줄의 다른 참조가 다른 원천일 수 있다: {', '.join(away)}", others=there)
         return refs, outside
 
     @staticmethod

@@ -73,6 +73,7 @@ playbook, principle, reference, script는 이 파일의 옆에 있다 (이 스�
 - **대조** (`playbooks/conformance.md`). 문서의 MUST를 하나씩 코드와 테스트에 대조한다. 리뷰와 다르다: 대상이 커밋이 아니고 문서 전체다. ("문서를 기준으로 코드를 검증", "모든 AC에 테스트가 있는가")
 - **결정의 확인** (`playbooks/decisions.md`). AI가 정했고 사용자가 확인하지 않은 결정을 모아서 승인을 받는다. ("제안을 승인", "확인이 필요한 것")
 - **현황** (`playbooks/status.md`). 읽기만 한다. 남은 일을 네 목록으로 답한다. ("남은 작업은", "어디까지 했나")
+- **취합** (`playbooks/gather.md`). 코드 저장소별로 나뉜 문서를 문서 저장소 한 곳에 모은다. 문서 저장소를 쓰는 사용자만 한다. 킥오프가 제안한다. ("나뉜 문서를 모아", "취합")
 - **마무리** (`playbooks/wrap-up.md`). 모든 playbook의 끝에서 한다. 일지, 보고, 요청이 있을 때의 커밋. (`cm`, `cmp`, "커밋")
 - **직접 설계** (`playbooks/figure-it-out.md`). 맞는 playbook이 없을 때. 단계를 설계한 뒤에 실행한다.
 

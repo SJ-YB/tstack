@@ -3,6 +3,7 @@
 테스트는 임시의 저장소를 만든다: 코드 저장소 `app`, 그 worktree `tree`, 문서 저장소 `store`.
 사용자의 git의 설정은 읽지 않는다. `HOME`과 전역의 설정 파일이 임시의 폴더에 있다.
 """
+import json
 import os
 import subprocess
 import sys
@@ -335,6 +336,23 @@ class Decisions(Workspace):
         self.assertEqual("*.log", lines[0], "ADR-0009 규칙 5: 있던 줄을 바꾸지 않아야 한다")
         expected = [line for f in FOLDERS for line in ("/docs/%s" % f, "!/docs/%s/" % f)]
         self.assertEqual(expected, lines[1:], "ADR-0009 규칙 5: 폴더마다 두 줄이 한 번씩 있어야 한다")
+
+
+RELEASE_060 = "tstack--v0.6.0"
+MANIFEST = "plugins/tstack/.claude-plugin/plugin.json"
+
+
+class Release060(unittest.TestCase):
+    def test_ac67_1_release_tag_has_tstack_version_0_6_0(self):
+        """태그가 있으면 태그의 매니페스트를 본다. 태그의 앞에는 태그로 만들 작업 트리의 매니페스트를 본다."""
+        shown = subprocess.run(
+            ["git", "show", "refs/tags/%s:%s" % (RELEASE_060, MANIFEST)], cwd=str(support.ROOT), capture_output=True, text=True, encoding="utf-8",
+        )
+        tagged = subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", "refs/tags/%s" % RELEASE_060], cwd=str(support.ROOT), capture_output=True, text=True,
+        ).returncode == 0
+        manifest = shown.stdout if tagged else (support.ROOT / MANIFEST).read_text(encoding="utf-8")
+        self.assertEqual("0.6.0", json.loads(manifest).get("version"), "AC-67.1: 릴리스의 version은 0.6.0이어야 한다 (태그가 있는가: %s)" % tagged)
 
 
 if __name__ == "__main__":
